@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 #############################################################################
 # install_functions.sh - Individually callable install functions
-# Source this file and call functions explicitly. Nothing runs on source.
+# Source this file and call functions explicitly
+# Example:
+# bash -c 'source "./3_install_fedora_apps_after_nvidia.sh"; configure_prefer_ipv4'
 #############################################################################
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 #############################################################################
@@ -1036,6 +1038,23 @@ function configure_chrome_sandbox_perms {
     return 0
 }
 #############################################################################
+function configure_webcam_settings {
+    ## Re-apply V4L2 image controls (as tuned in guvcview) every time the Elgato Facecam 4K connects,
+    ## so Teams/Meet/OBS all get the same settings after reboot/replug.
+    ## Tune in guvcview, then read values with: v4l2-ctl -d /dev/video0 --list-ctrls
+    log_action "Configuring Elgato Facecam 4K udev rule (persistent webcam settings)"
+    sudo dnf install -y v4l-utils
+    sudo tee /etc/udev/rules.d/99-facecam.rules > /dev/null << 'EOF'
+# Elgato Facecam 4K: reapply image settings whenever it connects
+ACTION=="add", SUBSYSTEM=="video4linux", ATTRS{idVendor}=="0fd9", ATTRS{idProduct}=="0092", ATTR{index}=="0", \
+  RUN+="/usr/bin/v4l2-ctl -d $devnode --set-ctrl=brightness=7,contrast=120,saturation=60,sharpness=20,white_balance_automatic=1,power_line_frequency=2,backlight_compensation=0,auto_exposure=3"
+EOF
+    sudo udevadm control --reload
+    sudo udevadm trigger --action=add --subsystem-match=video4linux || true
+    log_success "Webcam udev rule installed"
+    return 0
+}
+#############################################################################
 function configure_podman_docker_hub {
     log_action "Adding docker hub to be usable in podman-compose"
     if [ -f /etc/containers/registries.conf ]; then
@@ -1123,9 +1142,24 @@ function configure_prefer_ipv4 {
     ## Create a /etc/gai.conf file to prefer IPv4 for dual-stack systems.
     ## This keeps IPv6 enabled but makes the system prefer IPv4 when both are available
     sudo tee /etc/gai.conf > /dev/null << 'EOF'
-## Prefer IPv4 over IPv6
-precedence ::ffff:0:0/96  100
+## Prefer IPv4 over IPv6 - higher value wins
+## IPv4-mapped, most preferred
+precedence  ::ffff:0:0/96   100
+## IPv6 loopback
+precedence  ::1/128         50
+## all other IPv6
+precedence  ::/0            40
+## 6to4
+precedence  2002::/16       30
+## IPv4-compatible, deprecated
+precedence  ::/96           20
 EOF
+    if command -v resolvectl > /dev/null 2>&1; then
+        sudo resolvectl flush-caches 2>/dev/null || true
+    fi
+    if command -v getent > /dev/null 2>&1; then
+        getent ahosts google.com 2>/dev/null || true
+    fi
     return 0
 }
 #############################################################################
@@ -1342,6 +1376,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
         configure_rtc_localtime
         configure_firewalls
         configure_chrome_sandbox_perms
+        configure_webcam_settings
         configure_podman_docker_hub
         configure_sysctl_config
         configure_pam_limits

@@ -81,7 +81,7 @@ function install_debian_kept_back_pkgs {
 
     if [ -n "$list_kept_back" ]; then
         log_action "Installing kept-back packages: $list_kept_back"
-        sudo apt-get install -y "$list_kept_back"
+        sudo ACCEPT_EULA=Y apt-get install -y "$list_kept_back"
     else
         log_success "No kept-back packages found"
     fi
@@ -92,10 +92,10 @@ function update_debian {
 
     sudo apt update
     install_debian_kept_back_pkgs
-    sudo apt-get install -y -f
-    sudo apt-get upgrade -y
-    sudo apt-get dist-upgrade -y
-    sudo apt-get full-upgrade -y
+    sudo ACCEPT_EULA=Y apt-get install -y -f
+    sudo ACCEPT_EULA=Y apt-get upgrade -y
+    sudo ACCEPT_EULA=Y apt-get dist-upgrade -y
+    sudo ACCEPT_EULA=Y apt-get full-upgrade -y
     # sudo apt-get autoremove -y --purge
     sudo apt-get clean
 }
@@ -124,7 +124,7 @@ function update_fedora {
     while [[ $attempt -le $max_attempts ]]; do
         log_info "Upgrade attempt $attempt of $max_attempts..."
 
-        if sudo dnf upgrade -y "${dnf_opts[@]}" --refresh; then
+        if sudo ACCEPT_EULA=Y dnf upgrade -y "${dnf_opts[@]}" --refresh; then
             upgrade_success=true
             break
         else
@@ -142,10 +142,10 @@ function update_fedora {
     fi
 
     # log_action "Synchronizing package versions with repositories..."
-    # if ! sudo dnf distro-sync -y "${dnf_opts[@]}" --skip-broken 2>&1; then
+    # if ! sudo ACCEPT_EULA=Y dnf distro-sync -y "${dnf_opts[@]}" --skip-broken 2>&1; then
     #     log_warn "distro-sync encountered issues, cleaning metadata and retrying..."
     #     sudo dnf clean metadata -y
-    #     sudo dnf distro-sync -y "${dnf_opts[@]}" --skip-broken || {
+    #     sudo ACCEPT_EULA=Y dnf distro-sync -y "${dnf_opts[@]}" --skip-broken || {
     #         log_warn "distro-sync failed, but continuing with cleanup..."
     #     }
     # fi
@@ -204,7 +204,7 @@ function update_fedora {
                 # Check if kernel-devel is already installed
                 if ! rpm -q "$devel_pkg" &> /dev/null; then
                     log_info "Installing $devel_pkg..."
-                    sudo dnf install -y "$devel_pkg" 2>/dev/null || {
+                    sudo ACCEPT_EULA=Y dnf install -y "$devel_pkg" 2>/dev/null || {
                         log_warn "Could not install $devel_pkg, skipping akmods for this kernel"
                         continue
                     }
@@ -1069,5 +1069,5 @@ fi
 #   sudo dnf5 offline reboot
 #
 # 3. After the upgrade, reinstall OBS
-#   sudo dnf install -y obs-studio obs-studio-plugin-browser obs-studio-plugin-distroav obs-studio-plugin-pwvideo obs-studio-plugin-vlc-video obs-studio-plugin-webkitgtk obs-studio-plugin-x264 || log_warn "OBS reinstall failed, continuing with kmods..."
+#   sudo ACCEPT_EULA=Y dnf install -y obs-studio obs-studio-plugin-browser obs-studio-plugin-distroav obs-studio-plugin-pwvideo obs-studio-plugin-vlc-video obs-studio-plugin-webkitgtk obs-studio-plugin-x264 || log_warn "OBS reinstall failed, continuing with kmods..."
 #############################################################################
