@@ -70,62 +70,15 @@
   become: yes
   when: "'pihole' in containers_clean_on_deploy"
 
-- name: Ensure pihole container directory exists on host
-  ansible.builtin.file:
-    path: "{{ containers_remote_directory }}/pihole"
-    state: directory
-    owner: "{{ new_users[0].name }}"
-    group: "{{ new_users[0].name }}"
-    mode: '0755'
-  become: yes
-
-- name: Copy pihole container files
-  ansible.builtin.copy:
-    src: "{{ role_path }}/files/"
-    dest: "{{ containers_remote_directory }}/pihole/"
-    owner: "{{ new_users[0].name }}"
-    group: "{{ new_users[0].name }}"
-    mode: '0644'
-    directory_mode: '0755'
-  become: yes
-
-- name: Make shell scripts executable
-  ansible.builtin.shell: find {{ containers_remote_directory }}/pihole/ -name "*.sh" -exec chmod 0755 {} +
-  become: yes
-  changed_when: true
-
-- name: Check if pihole container is running
-  ansible.builtin.shell: docker ps --format '{{ "{{" }}.Names{{ "}}" }}' | grep -q '^pihole$'
-  become_user: "{{ new_users[0].name }}"
-  register: pihole_running
-  changed_when: false
-  failed_when: false
-
-- name: Start pihole fresh (first-time install, seed pihole.toml into the volume)
-  ansible.builtin.shell: |
-    set -e
-    docker compose up --no-start
-    docker cp pihole.toml pihole:/etc/pihole/pihole.toml
-    docker compose start
-  args:
-    chdir: "{{ containers_remote_directory }}/pihole"
-  become_user: "{{ new_users[0].name }}"
-  when: pihole_running.rc != 0
-
-- name: Run update_pihole.sh (pull + restart + gravity update)
-  ansible.builtin.shell: ./update_pihole.sh
-  args:
-    chdir: "{{ containers_remote_directory }}/pihole"
-  become_user: "{{ new_users[0].name }}"
-  when: pihole_running.rc == 0
-  register: pihole_update_result
-
-- name: Display pihole update output
-  ansible.builtin.debug:
-    var: pihole_update_result.stdout_lines
-  when:
-    - pihole_update_result is defined
-    - pihole_update_result.stdout_lines is defined
+- name: Deploy {{ project_name }}
+  import_tasks: ../../../common/compose_stack.yml
+  vars:
+    seed_config:
+      src: pihole.toml
+      dest: /etc/pihole/pihole.toml
+    firewall_stack_ports:
+      - env_key: WEBPORT
+        comment: 'Pi-hole Web Interface'
 
 ##### POST-START TASKS #####
 
@@ -264,13 +217,6 @@
     - pihole_live_dnssec.stdout | trim != (pihole_dnssec | lower | string)
 
 ##### FIREWALL RULES #####
-- name: Check if UFW is available (pihole)
-  ansible.builtin.command: which ufw
-  register: pihole_ufw_check
-  changed_when: false
-  failed_when: false
-  when: firewall_enable
-
 - name: Allow DNS TCP through firewall
   become: yes
   community.general.ufw:
@@ -280,7 +226,7 @@
     comment: 'DNS TCP'
   when:
     - firewall_enable
-    - pihole_ufw_check.rc == 0
+    - stack_ufw_check.rc == 0
 
 - name: Allow DNS UDP through firewall
   become: yes
@@ -291,18 +237,7 @@
     comment: 'DNS UDP'
   when:
     - firewall_enable
-    - pihole_ufw_check.rc == 0
-
-- name: Allow Pi-hole web interface HTTP
-  become: yes
-  community.general.ufw:
-    rule: allow
-    port: '80'
-    proto: tcp
-    comment: 'Pi-hole Web Interface'
-  when:
-    - firewall_enable
-    - pihole_ufw_check.rc == 0
+    - stack_ufw_check.rc == 0
 
 - name: Allow Pi-hole web interface HTTPS
   become: yes
@@ -313,4 +248,4 @@
     comment: 'Pi-hole HTTPS'
   when:
     - firewall_enable
-    - pihole_ufw_check.rc == 0
+    - stack_ufw_check.rc == 0

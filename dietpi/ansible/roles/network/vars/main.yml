@@ -11,7 +11,7 @@ static_ipv4_netmask: "255.255.255.0"
 static_ipv4_gateway: "192.168.1.1"
 
 # Host DNS (/etc/resolv.conf) comes from dns_servers_plain in
-# group_vars/all.yml, shared with the dnsproxy container's bootstrap resolver.
+# group_vars/all/dns.yml, shared with the dnsproxy container's bootstrap resolver.
 
 # Static IPv6 configuration
 static_ipv6_enable: true

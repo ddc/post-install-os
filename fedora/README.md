@@ -35,7 +35,7 @@ Run the scripts in this order on a fresh Fedora install:
 ```
 Step 1: NVIDIA + MOK Setup
 ─────────────────────────────────────────────────────
-$ sudo ./1_apps/1_nvidia_install_fedora_secureboot_mok.sh
+$ sudo ./installs/1_nvidia_install_fedora_secureboot_mok.sh
 
     ↓ Sets up:
     • RPM Fusion repositories
@@ -60,7 +60,7 @@ $ sudo reboot
 ─────────────────────────────────────────────────────
 Step 3: Verify NVIDIA Installation (Optional)
 ─────────────────────────────────────────────────────
-$ ./1_apps/2_verify_nvidia_installation_secureboot_mok.sh
+$ ./installs/2_verify_nvidia_installation_secureboot_mok.sh
 
     ↓ Verifies:
     • MOK key enrollment
@@ -70,7 +70,7 @@ $ ./1_apps/2_verify_nvidia_installation_secureboot_mok.sh
 ─────────────────────────────────────────────────────
 Step 4: Main Installation Script
 ─────────────────────────────────────────────────────
-$ ./1_apps/3_first_install_fedora_after_nvidia.sh
+$ ./installs/3_install_fedora_apps_after_nvidia.sh
 
     ↓ Installs:
     • All applications, libraries, fonts
@@ -83,9 +83,9 @@ $ ./1_apps/3_first_install_fedora_after_nvidia.sh
 ─────────────────────────────────────────────────────
 Step 5: VirtualBox (Optional)
 ─────────────────────────────────────────────────────
-$ sudo ./2_virtualbox/1_install_virtualbox_secureboot_mok.sh
+$ sudo ./installs/4_virtualbox/1_install_virtualbox_secureboot_mok.sh
 $ sudo reboot
-$ ./2_virtualbox/2_verification_virtualbox_secureboot_mok.sh
+$ ./installs/4_virtualbox/2_verification_virtualbox_secureboot_mok.sh
 ```
 
 ---
@@ -94,7 +94,7 @@ $ ./2_virtualbox/2_verification_virtualbox_secureboot_mok.sh
 
 ### 1. NVIDIA Installation
 
-**Script:** `1_apps/1_nvidia_install_fedora_secureboot_mok.sh`
+**Script:** `installs/1_nvidia_install_fedora_secureboot_mok.sh`
 
 **Run as:** `sudo`
 
@@ -113,7 +113,7 @@ Installs NVIDIA drivers with Secure Boot support using MOK (Machine Owner Key).
 
 ### 2. NVIDIA Verification
 
-**Script:** `1_apps/2_verify_nvidia_installation_secureboot_mok.sh`
+**Script:** `installs/2_verify_nvidia_installation_secureboot_mok.sh`
 
 **Run as:** normal user
 
@@ -128,7 +128,7 @@ Verifies that NVIDIA drivers are properly installed and working with Secure Boot
 
 ### 3. Main Installation Script
 
-**Script:** `1_apps/3_first_install_fedora_after_nvidia.sh`
+**Script:** `installs/3_install_fedora_apps_after_nvidia.sh`
 
 **Run as:** normal user (uses sudo internally)
 
@@ -138,7 +138,7 @@ Main system setup script that installs applications and configures the system.
 
 ### 4. VirtualBox Installation
 
-**Script:** `2_virtualbox/1_install_virtualbox_secureboot_mok.sh`
+**Script:** `installs/4_virtualbox/1_install_virtualbox_secureboot_mok.sh`
 
 **Run as:** `sudo`
 
@@ -291,13 +291,13 @@ mokutil --sb-state
 ### NVIDIA
 
 ```bash
-sudo ./1_apps/uninstall_nvidia_secureboot_mok.sh
+sudo ./installs/uninstall_nvidia_secureboot_mok.sh
 ```
 
 ### VirtualBox
 
 ```bash
-sudo ./2_virtualbox/uninstall_virtualbox_secureboot_mok.sh
+sudo ./installs/4_virtualbox/uninstall_virtualbox_secureboot_mok.sh
 ```
 
 ---
@@ -307,15 +307,20 @@ sudo ./2_virtualbox/uninstall_virtualbox_secureboot_mok.sh
 ```
 fedora/
 ├── README.md
-├── 1_apps/
+├── home/
+│   └── bin/            # update, and other user scripts
+├── installs/
+│   ├── README.md
+│   ├── assets/
+│   │   └── grub_background.jpg
 │   ├── 1_nvidia_install_fedora_secureboot_mok.sh
 │   ├── 2_verify_nvidia_installation_secureboot_mok.sh
-│   ├── 3_first_install_fedora_after_nvidia.sh
-│   └── uninstall_nvidia_secureboot_mok.sh
-├── 2_virtualbox/
-│   ├── 1_install_virtualbox_secureboot_mok.sh
-│   ├── 2_verification_virtualbox_secureboot_mok.sh
-│   └── uninstall_virtualbox_secureboot_mok.sh
+│   ├── 3_install_fedora_apps_after_nvidia.sh
+│   ├── uninstall_nvidia_secureboot_mok.sh
+│   └── 4_virtualbox/
+│       ├── 1_install_virtualbox_secureboot_mok.sh
+│       ├── 2_verification_virtualbox_secureboot_mok.sh
+│       └── uninstall_virtualbox_secureboot_mok.sh
 └── others/
     ├── scripts/
     ├── 3_custom_kernels/

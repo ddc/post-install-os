@@ -61,7 +61,7 @@ role adds no firewall rules.
 ## How It Works
 
 1. **Stop & clean** — if a previous install exists, `utilities/stop.sh` stops its containers
-   and the directory is removed for a fresh clone.
+   and removes `localhost/discordbot:latest`, then the directory is removed for a fresh clone.
 2. **Clone** — the repository is cloned over SSH (`git@github.com:ddc/DiscordBot.git`,
    branch `master`).
 3. **Logs** — the repo's `logs/` directory is replaced with a symlink to
@@ -101,7 +101,7 @@ Defined in `vars/main.yml`:
 | `git_branch`       | `master`                                       | Branch to clone                                  |
 | `env_type`         | `prod`                                         | Selects `files/.env.{{ env_type }}`              |
 
-**Inherited** (from `group_vars/all.yml`): `containers_remote_directory`, `new_users`.
+**Inherited** (from `group_vars/all/`): `containers_remote_directory`, `new_users`.
 
 ---
 
@@ -172,8 +172,8 @@ created; the bot connects as the existing `postgres` superuser.
 ├── Dockerfile
 ├── utilities/
 │   ├── start.sh        # build + start containers
-│   ├── stop.sh         # stop containers
-│   └── update.sh       # update in place
+│   ├── stop.sh         # stop containers + remove the app image
+│   └── update.sh       # git fetch/reset + fix perms (no container lifecycle)
 ├── logs/               # symlink -> /var/log/discordbot
 ├── .env                # uploaded from files/.env.<env_type>
 └── [application files...]

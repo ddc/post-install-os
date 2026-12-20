@@ -1,0 +1,6 @@
+---
+# Docker containers (shared by all container roles)
+containers_remote_directory: "/opt/containers"
+
+# List of containers to clean (e.g., ['pihole'] or [] for none)
+containers_clean_on_deploy: []

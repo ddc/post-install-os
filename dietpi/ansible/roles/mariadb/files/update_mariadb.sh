@@ -16,6 +16,7 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="${HOME}/mariadb_backups"
 BACKUP_FILE="${BACKUP_DIR}/mariadb_$(date +%Y%m%d_%H%M%S).sql"
+BACKUP_KEEP=1
 
 ASSUME_YES=0
 if [ "${1:-}" = "--yes" ] || [ "${1:-}" = "-y" ]; then
@@ -102,6 +103,14 @@ done
 
 echo -e "${GREEN}Removing dangling mariadb images...${NC}"
 docker image prune -f >/dev/null || true
+
+echo ""
+echo -e "${GREEN}Keeping the ${BACKUP_KEEP} most recent backup(s)...${NC}"
+find "${BACKUP_DIR}" -maxdepth 1 -name 'mariadb_*.sql' -printf '%T@ %p\n' \
+    | sort -rn \
+    | tail -n +$((BACKUP_KEEP + 1)) \
+    | cut -d' ' -f2- \
+    | xargs -r rm -f
 
 echo ""
 echo -e "${GREEN}Done! MariaDB updated successfully.${NC}"

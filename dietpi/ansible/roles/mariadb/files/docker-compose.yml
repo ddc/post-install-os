@@ -4,6 +4,7 @@ services:
     container_name: mariadb
     hostname: mariadb
     restart: always
+    mem_limit: ${MARIADB_MEM_LIMIT}
     env_file: .env
     logging:
       driver: "json-file"

@@ -16,6 +16,7 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="${HOME}/postgres_backups"
 BACKUP_FILE="${BACKUP_DIR}/postgres_$(date +%Y%m%d_%H%M%S).sql"
+BACKUP_KEEP=1
 
 ASSUME_YES=0
 if [ "${1:-}" = "--yes" ] || [ "${1:-}" = "-y" ]; then
@@ -47,10 +48,15 @@ fi
 CURRENT_VERSION=$(docker exec postgres postgres --version | awk '{print $3}' | cut -d. -f1)
 echo -e "${GREEN}Current PostgreSQL major version: ${CURRENT_VERSION}${NC}"
 
-# Detect target major version from compose file
-TARGET_IMAGE=$(grep -E '^\s*image:\s*postgres:' "${SCRIPT_DIR}/docker-compose.yml" | awk -F'postgres:' '{print $2}' | tr -d ' ')
-TARGET_VERSION=$(echo "${TARGET_IMAGE}" | cut -d. -f1 | cut -d- -f1)
-echo -e "${GREEN}Target image: postgres:${TARGET_IMAGE}${NC}"
+# Detect target major version from the image itself, not the tag
+TARGET_IMAGE=$(grep -E '^\s*image:\s*postgres:' "${SCRIPT_DIR}/docker-compose.yml" | awk -F'image:' '{print $2}' | tr -d ' ')
+echo -e "${GREEN}Target image: ${TARGET_IMAGE}${NC}"
+docker pull -q "${TARGET_IMAGE}"
+TARGET_VERSION=$(docker run --rm --entrypoint postgres "${TARGET_IMAGE}" --version | awk '{print $3}' | cut -d. -f1)
+if ! echo "${TARGET_VERSION}" | grep -qE '^[0-9]+$'; then
+    echo -e "${RED}Error: could not determine target major version from ${TARGET_IMAGE}${NC}"
+    exit 1
+fi
 echo -e "${GREEN}Target major version: ${TARGET_VERSION}${NC}"
 echo ""
 
@@ -68,7 +74,7 @@ if [ "${CURRENT_VERSION}" != "${TARGET_VERSION}" ]; then
     echo -e "${YELLOW}The on-disk data format is incompatible between major versions.${NC}"
     echo -e "${YELLOW}This script will:${NC}"
     echo -e "${YELLOW}  1. Stop the old container${NC}"
-    echo -e "${YELLOW}  2. Remove the postgres_data volume${NC}"
+    echo -e "${YELLOW}  2. Remove the postgresql_data volume${NC}"
     echo -e "${YELLOW}  3. Start the new container (empty)${NC}"
     echo -e "${YELLOW}  4. Restore from the backup just created${NC}"
     echo ""
@@ -97,8 +103,8 @@ docker compose down
 
 # Wipe volume if major upgrade
 if [ "${MAJOR_UPGRADE}" = "1" ]; then
-    echo -e "${YELLOW}Removing postgres_data volume...${NC}"
-    docker volume rm postgres_data
+    echo -e "${YELLOW}Removing postgresql_data volume...${NC}"
+    docker volume rm postgresql_data
 fi
 
 # Start new container
@@ -137,6 +143,14 @@ docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | awk '$1 ~ /^postgres
         docker rmi "${img_id}" 2>/dev/null || true
     fi
 done
+
+echo ""
+echo -e "${GREEN}Keeping the ${BACKUP_KEEP} most recent backup(s)...${NC}"
+find "${BACKUP_DIR}" -maxdepth 1 -name 'postgres_*.sql' -printf '%T@ %p\n' \
+    | sort -rn \
+    | tail -n +$((BACKUP_KEEP + 1)) \
+    | cut -d' ' -f2- \
+    | xargs -r rm -f
 
 echo ""
 echo -e "${GREEN}Done! PostgreSQL updated successfully.${NC}"

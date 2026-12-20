@@ -17,6 +17,7 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="${HOME}/mongodb_backups"
 BACKUP_PATH="${BACKUP_DIR}/mongodb_$(date +%Y%m%d_%H%M%S)"
+BACKUP_KEEP=1
 
 ASSUME_YES=0
 if [ "${1:-}" = "--yes" ] || [ "${1:-}" = "-y" ]; then
@@ -108,6 +109,14 @@ done
 
 echo -e "${GREEN}Removing dangling mongo images...${NC}"
 docker image prune -f >/dev/null || true
+
+echo ""
+echo -e "${GREEN}Keeping the ${BACKUP_KEEP} most recent backup(s)...${NC}"
+find "${BACKUP_DIR}" -maxdepth 1 -name 'mongodb_*.archive' -printf '%T@ %p\n' \
+    | sort -rn \
+    | tail -n +$((BACKUP_KEEP + 1)) \
+    | cut -d' ' -f2- \
+    | xargs -r rm -f
 
 echo ""
 echo -e "${GREEN}Done! MongoDB updated successfully.${NC}"

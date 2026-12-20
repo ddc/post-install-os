@@ -1,0 +1,8 @@
+---
+new_users:
+  - name: "ddc"
+    password: "dietpi"
+    shell: "/usr/bin/bash"
+    pub_key_location: "~/.ssh/ddc.pub"
+
+remove_dietpi_user: true

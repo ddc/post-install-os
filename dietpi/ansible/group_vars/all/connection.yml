@@ -1,0 +1,6 @@
+---
+# Inventory / connection
+dietpi_host: "rpi"
+
+# SSH port stays global
+ssh_port: 22

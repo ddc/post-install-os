@@ -82,14 +82,12 @@ case $DISTRO in
                         (cd "$dir" && "./${script}") || echo "!!! Failed: $name"
                     fi
                 elif [ -x "${dir}utilities/update.sh" ]; then
-                    log_info "$name using project utilities/update.sh"
-                    if (cd "${dir}utilities" && ./update.sh); then
-                        if ! stack_is_running "$dir" && [ -x "${dir}utilities/start.sh" ]; then
-                            log_warn "$name left stopped by update.sh, running utilities/start.sh"
-                            (cd "${dir}utilities" && ./start.sh) || echo "!!! Failed: $name"
-                        fi
+                    log_info "$name using project utilities scripts"
+                    (cd "${dir}utilities" && ./stop.sh && ./update.sh) || echo "!!! Failed: $name (stop/update)"
+                    if [ -x "${dir}utilities/start.sh" ]; then
+                        (cd "${dir}utilities" && ./start.sh) || echo "!!! Failed: $name (start)"
                     else
-                        echo "!!! Failed: $name"
+                        log_warn "$name has no utilities/start.sh, left stopped"
                     fi
                 elif grep -qE '^[[:space:]]+build:' "${dir}docker-compose.yml"; then
                     log_warn "$name has no update script, rebuilding from source"
