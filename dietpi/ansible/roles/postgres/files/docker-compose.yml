@@ -1,10 +1,12 @@
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:19
     container_name: postgres
     hostname: postgres
     restart: always
+    mem_limit: ${POSTGRESQL_MEM_LIMIT}
     init: true
+    shm_size: ${POSTGRESQL_SHM_SIZE}
     env_file: .env
     logging:
       driver: "json-file"
@@ -22,12 +24,12 @@ services:
     ports:
       - ${POSTGRESQL_PORT}:5432
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - postgresql_data:/var/lib/postgresql
     networks:
       - postgres_network
     command: >
       bash -c "
-        docker-entrypoint.sh postgres -c log_min_messages=warning -c log_statement=ddl -c log_min_duration_statement=1000 -c log_hostname=off &
+        docker-entrypoint.sh postgres -c log_min_messages=warning -c log_statement=ddl -c log_min_duration_statement=1000 -c log_hostname=off -c log_connections=on -c log_disconnections=on -c password_encryption='scram-sha-256' -c shared_preload_libraries='pg_stat_statements' -c shared_buffers='${POSTGRESQL_SHARED_BUFFERS}' -c effective_cache_size='${POSTGRESQL_EFFECTIVE_CACHE_SIZE}' -c work_mem='${POSTGRESQL_WORK_MEM}' -c maintenance_work_mem='${POSTGRESQL_MAINTENANCE_WORK_MEM}' -c effective_io_concurrency='${POSTGRESQL_EFFECTIVE_IO_CONCURRENCY}' -c temp_file_limit='${POSTGRESQL_TEMP_FILE_LIMIT}' -c max_connections='${POSTGRESQL_MAX_CONNECTIONS}' -c autovacuum_work_mem='${POSTGRESQL_AUTOVACUUM_WORK_MEM}' &
         until pg_isready -U ${POSTGRESQL_USER} -h localhost; do sleep 1; done;
         PGPASSWORD=${POSTGRESQL_PASSWORD} psql -U ${POSTGRESQL_USER} -d postgres -tc \"SELECT 1 FROM pg_database WHERE datname = '${POSTGRESQL_DATABASE}'\" | grep -q 1 || PGPASSWORD=${POSTGRESQL_PASSWORD} psql -U ${POSTGRESQL_USER} -d postgres -c \"CREATE DATABASE ${POSTGRESQL_DATABASE}\";
         wait
@@ -45,6 +47,6 @@ networks:
     name: postgres_network
 
 volumes:
-  postgres_data:
+  postgresql_data:
     driver: local
-    name: postgres_data
+    name: postgresql_data

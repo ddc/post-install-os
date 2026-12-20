@@ -1,0 +1,5 @@
+---
+# Playbook-level toggles (referenced directly in playbook.yml tasks)
+auto_reboot: true
+
+firewall_enable: true

@@ -1,5 +1,4 @@
 ---
-
 - name: Set DoH upstreams in local dnsproxy .env
   ansible.builtin.lineinfile:
     path: "{{ role_path }}/files/.env"
@@ -32,60 +31,8 @@
     state: present
   delegate_to: localhost
 
-##### CONTAINER DEPLOY / UPDATE #####
-- name: Ensure dnsproxy container directory exists on host
-  ansible.builtin.file:
-    path: "{{ containers_remote_directory }}/dnsproxy"
-    state: directory
-    owner: "{{ new_users[0].name }}"
-    group: "{{ new_users[0].name }}"
-    mode: '0755'
-  become: yes
-
-- name: Copy dnsproxy container files
-  ansible.builtin.copy:
-    src: "{{ role_path }}/files/"
-    dest: "{{ containers_remote_directory }}/dnsproxy/"
-    owner: "{{ new_users[0].name }}"
-    group: "{{ new_users[0].name }}"
-    mode: '0644'
-    directory_mode: '0755'
-  become: yes
-
-- name: Make update_dnsproxy.sh executable
-  ansible.builtin.file:
-    path: "{{ containers_remote_directory }}/dnsproxy/update_dnsproxy.sh"
-    mode: '0755'
-  become: yes
-
-- name: Check if dnsproxy container is running
-  ansible.builtin.shell: docker ps --format '{{ "{{" }}.Names{{ "}}" }}' | grep -q '^dnsproxy$'
-  become_user: "{{ new_users[0].name }}"
-  register: dnsproxy_running
-  changed_when: false
-  failed_when: false
-
-- name: Start dnsproxy fresh (first-time install)
-  ansible.builtin.shell: docker compose up -d
-  args:
-    chdir: "{{ containers_remote_directory }}/dnsproxy"
-  become_user: "{{ new_users[0].name }}"
-  when: dnsproxy_running.rc != 0
-
-- name: Run update_dnsproxy.sh (pull + restart + verify + prune)
-  ansible.builtin.shell: ./update_dnsproxy.sh
-  args:
-    chdir: "{{ containers_remote_directory }}/dnsproxy"
-  become_user: "{{ new_users[0].name }}"
-  when: dnsproxy_running.rc == 0
-  register: dnsproxy_update_result
-
-- name: Display dnsproxy update output
-  ansible.builtin.debug:
-    var: dnsproxy_update_result.stdout_lines
-  when:
-    - dnsproxy_update_result is defined
-    - dnsproxy_update_result.stdout_lines is defined
+- name: Deploy {{ project_name }}
+  import_tasks: ../../../common/compose_stack.yml
 
 ##### VERIFY #####
 - name: Verify dnsproxy resolves on loopback

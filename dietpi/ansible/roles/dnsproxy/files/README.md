@@ -42,7 +42,7 @@ LAN client traffic is encrypted.
 
 Defaults are Quad9: `dns11` (malware filtering + ECS, the encrypted equivalent
 of `9.9.9.11`) with `dns` (malware filtering, no ECS) as secondary. Keep these
-in sync with `dns_doh_upstreams` in `ansible/group_vars/all.yml`.
+in sync with `dns_doh_upstreams` in `ansible/group_vars/all/dns.yml`.
 
 The defaults are **IP literals**, not hostnames: Quad9's certificate carries IP
 SANs for these addresses, so there is no bootstrap lookup and no plaintext DNS

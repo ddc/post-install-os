@@ -6,8 +6,6 @@
   become_user: root
   gather_facts: yes
   any_errors_fatal: true
-  vars_files:
-    - group_vars/all.yml
 
   roles:
     # Base system setup

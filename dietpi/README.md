@@ -76,7 +76,7 @@ ansible-playbook -i inventory.yml playbook.yml --tags pihole_blocklists
 - `users` - User management only
 
 #### Containers
-Each container has its own self-contained role. On first run it deploys fresh;
+Compose-based containers share one deploy flow (see Role Structure). On first run it deploys fresh;
 on subsequent runs it invokes the container's `update_<name>.sh` script
 (backup → pull → restart → prune old images).
 
@@ -147,15 +147,66 @@ on subsequent runs it invokes the container's `update_<name>.sh` script
 |       |             |   points upstream at dnsproxy    |                                   |
 |       |             | • dnsproxy: DoH upstream, runs   |                                   |
 |       |             |   before pihole (loopback only)  |                                   |
-|       |             | • (pihole, postgres, mariadb,    |                                   |
-|       |             |   mongodb, kafka, netdata,       |                                   |
-|       |             |   portainer, finances)           |                                   |
+|       |             | • (dnsproxy, pihole, postgres,   |                                   |
+|       |             |   mariadb, mongodb, kafka,       |                                   |
+|       |             |   netdata, portainer,            |                                   |
+|       |             |   homeassistant, discordbot,     |                                   |
+|       |             |   finances)                      |                                   |
+
+---
+
+## Role Structure
+
+Compose-based container roles share one deploy/upgrade flow in `ansible/common/compose_stack.yml`.
+Each role imports it and passes the parameters below as `vars:` on the import itself.
+They must not live in `vars/main.yml`: Ansible loads every role's `vars/main.yml` at play
+start regardless of tags, and those values stay in scope for the rest of the play, so a
+parameter that only one role defines silently applies to every other role too.
+
+```
+ansible/
+├── common/compose_stack.yml   # shared deploy/upgrade flow
+├── group_vars/all/            # global vars, split by topic
+│   ├── connection.yml         # dietpi_host, ssh_port
+│   ├── containers.yml         # containers_remote_directory, containers_clean_on_deploy
+│   ├── dns.yml                # dns_servers_plain, dns_doh_upstreams, dnsproxy_port
+│   ├── system.yml             # auto_reboot, firewall_enable
+│   └── users.yml              # new_users, remove_dietpi_user
+└── roles/<name>/
+    ├── files/                 # compose file, .env, scripts -> /opt/containers/<name>/
+    ├── tasks/main.yml         # role hooks + import of the shared flow, carrying the parameters below
+    └── vars/main.yml          # project_name and role-internal values only
+```
+
+Flow: ensure directory → copy `files/` → make scripts executable → check running →
+optional pre-pull → start fresh (seeding a config first when asked) → run the stack's
+update script → show output → add UFW rules.
+
+| Parameter | Required | Purpose |
+|-----------|----------|---------|
+| `project_name` | yes | Stack directory and container name; set in `vars/main.yml`, since role hooks outside the import need it |
+| `firewall_stack_ports` | no | List of `{env_key, comment}`; the port is read from `.env`. Omit or `[]` for no firewall rules |
+| `update_script_args` | no | Arguments passed to the stack's update script, e.g. `--yes` |
+| `pre_pull_image` | no | Pull the image with retries before the first start |
+| `seed_config` | no | `{src, dest}` copied into the container before its first start |
+
+Roles that add hooks around the import:
+
+| Role | Hooks |
+|------|-------|
+| dnsproxy | before: write DoH upstreams, bootstrap resolvers and listen port into `files/.env`. After: verify loopback resolution |
+| homeassistant | after: read `HA_PORT`, wait for the port to answer |
+| pihole | before: `pihole.toml` and `.env` prep, clean-on-deploy. After: health wait, sqlite3, blocklists, database prune, cron, live `pihole-FTL` config, own UFW rules including UDP 53 |
+| kafka, mariadb, mongodb, netdata, portainer, postgres | none, parameters only |
+
+`discordbot` and `finances` stay self-contained: they are git-cloned projects deployed through
+their own `utilities/` scripts rather than a compose file in `files/`.
 
 ---
 
 ## Configuration
 
-Edit `group_vars/all.yml` to configure:
+Edit `group_vars/all/*.yml` to configure:
 
 ### Container Selection
 
@@ -209,7 +260,7 @@ ansible-playbook -i inventory.yml playbook.yml --tags pihole -e 'containers_clea
 
 ### Other Settings
 - Network configuration (static IPv4/IPv6, host DNS)
-- DNS upstreams, plaintext + DoH (`dns_servers_plain`, `dns_doh_upstreams` in `group_vars/all.yml`)
+- DNS upstreams, plaintext + DoH (`dns_servers_plain`, `dns_doh_upstreams` in `group_vars/all/dns.yml`)
 - User accounts and SSH keys
 - SSH port and security settings
 - Firewall rules
@@ -242,7 +293,7 @@ rm -f /tmp/boot.conf
 ## Troubleshooting
 
 ### SSH Connection Issues
-- Ensure SSH keys are properly configured in `group_vars/all.yml`
+- Ensure SSH keys are properly configured in `group_vars/all/users.yml`
 - Use `-k` flag to prompt for password: `ansible-playbook -i inventory.yml playbook.yml -k`
 - Check inventory.yml has correct IP address
 

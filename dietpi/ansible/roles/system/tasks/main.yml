@@ -222,6 +222,23 @@
     create: no
   when: rpi_firmware_config.stat.exists
 
+- name: Read kernel command line
+  become: yes
+  ansible.builtin.slurp:
+    src: /boot/firmware/cmdline.txt
+  register: rpi_cmdline
+  when: rpi_firmware_config.stat.exists
+
+- name: Enable memory cgroup so container memory limits are enforced
+  become: yes
+  ansible.builtin.copy:
+    content: "{{ rpi_cmdline.content | b64decode | trim }} cgroup_enable=memory cgroup_memory=1\n"
+    dest: /boot/firmware/cmdline.txt
+    backup: yes
+  when:
+    - rpi_firmware_config.stat.exists
+    - "'cgroup_enable=memory' not in (rpi_cmdline.content | b64decode)"
+
 #- name: Check if poetry is installed
 #  ansible.builtin.command: which poetry
 #  register: poetry_check

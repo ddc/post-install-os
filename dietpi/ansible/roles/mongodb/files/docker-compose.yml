@@ -4,6 +4,7 @@ services:
     container_name: mongodb
     hostname: mongodb
     restart: always
+    mem_limit: ${MONGODB_MEM_LIMIT}
     env_file: .env
     logging:
       driver: "json-file"
@@ -16,8 +17,8 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD}
       MONGO_INITDB_DATABASE: ${MONGODB_DATABASE}
     command: >
-      --wiredTigerCacheSizeGB 0.25
-      --maxConns 50
+      --wiredTigerCacheSizeGB ${MONGODB_CACHE_SIZE_GB}
+      --maxConns ${MONGODB_MAX_CONNS}
       --storageEngine wiredTiger
     ports:
       - "${MONGODB_PORT}:27017"

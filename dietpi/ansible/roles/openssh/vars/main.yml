@@ -1,5 +1,5 @@
 ---
-# Note: ssh_port stays in group_vars/all.yml because the firewall role also
+# Note: ssh_port stays in group_vars/all/connection.yml because the firewall role also
 # needs it and can run (via container tags) without the openssh role.
 ssh_root_login: false
 ssh_password_auth: false
