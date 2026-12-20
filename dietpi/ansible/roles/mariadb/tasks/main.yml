@@ -12,7 +12,7 @@
 
 - name: Copy mariadb container files
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../containers/mariadb/"
+    src: "{{ role_path }}/files/"
     dest: "{{ containers_remote_directory }}/mariadb/"
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"

@@ -5,7 +5,7 @@
 
 - name: Update local Pi-hole pihole.toml
   ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../containers/pihole/pihole.toml"
+    path: "{{ role_path }}/files/pihole.toml"
     regexp: '^revServers\s*='
     line: 'revServers = ["true,{{ pihole_network }},{{ pihole_gateway }},{{ pihole_domain }}"]'
     state: present
@@ -13,7 +13,7 @@
 
 - name: Set webserver threads based on CPU cores (cores * 2)
   ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../containers/pihole/pihole.toml"
+    path: "{{ role_path }}/files/pihole.toml"
     regexp: '^#?\s*threads\s*='
     line: 'threads = {{ ansible_processor_vcpus * 2 }}'
     state: present
@@ -29,7 +29,7 @@
 
 - name: Set PIHOLE_UID in .env to the ansible user's UID
   ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../containers/pihole/.env"
+    path: "{{ role_path }}/files/.env"
     regexp: '^PIHOLE_UID='
     line: "PIHOLE_UID={{ getent_passwd[new_users[0].name][1] }}"
     state: present
@@ -37,14 +37,14 @@
 
 - name: Point local pihole.toml at the dnsproxy upstream
   ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../containers/pihole/pihole.toml"
+    path: "{{ role_path }}/files/pihole.toml"
     regexp: '^upstreams\s*='
     line: 'upstreams = ["127.0.0.1#{{ dnsproxy_port }}"]'
   delegate_to: localhost
 
 - name: Set PIHOLE_GID in .env to the ansible user's GID
   ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../containers/pihole/.env"
+    path: "{{ role_path }}/files/.env"
     regexp: '^PIHOLE_GID='
     line: "PIHOLE_GID={{ getent_passwd[new_users[0].name][2] }}"
     state: present
@@ -81,7 +81,7 @@
 
 - name: Copy pihole container files
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../containers/pihole/"
+    src: "{{ role_path }}/files/"
     dest: "{{ containers_remote_directory }}/pihole/"
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"

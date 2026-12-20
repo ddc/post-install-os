@@ -61,7 +61,7 @@ Other providers, if you ever want to switch:
 
 ### Pi-hole side
 
-`containers/pihole/pihole.toml` sets `upstreams = ["127.0.0.1#5053"]`. On an
+`ansible/roles/pihole/files/pihole.toml` sets `upstreams = ["127.0.0.1#5053"]`. On an
 already-running Pi-hole the repo file is not re-read (it is only seeded on a
 fresh install), so `ansible/roles/pihole/` applies it live with
 `pihole-FTL --config`.

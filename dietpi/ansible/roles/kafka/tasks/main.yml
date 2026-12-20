@@ -12,7 +12,7 @@
 
 - name: Copy kafka container files
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../containers/kafka/"
+    src: "{{ role_path }}/files/"
     dest: "{{ containers_remote_directory }}/kafka/"
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"

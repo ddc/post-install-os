@@ -82,7 +82,7 @@ Use the `/dev/serial/by-id/` path, never `/dev/ttyUSB0` or `/dev/ttyACM0`:
 those are assigned in probe order and change after a reboot or a re-plug, which
 silently points HA at the wrong device.
 
-Mirror both changes into this repo (`containers/homeassistant/`) so a redeploy
+Mirror both changes into this repo (`ansible/roles/homeassistant/files/`) so a redeploy
 keeps them — Ansible copies these files over the ones on the Pi.
 
 **Firmware note:** the MG24 ("ZBDongle-E") ships with EmberZNet firmware and

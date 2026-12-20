@@ -2,7 +2,7 @@
 
 - name: Set DoH upstreams in local dnsproxy .env
   ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../containers/dnsproxy/.env"
+    path: "{{ role_path }}/files/.env"
     regexp: "^DNSPROXY_UPSTREAM_{{ upstream_index + 1 }}="
     line: "DNSPROXY_UPSTREAM_{{ upstream_index + 1 }}={{ item }}"
     state: present
@@ -14,7 +14,7 @@
 
 - name: Set bootstrap resolvers in local dnsproxy .env
   ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../containers/dnsproxy/.env"
+    path: "{{ role_path }}/files/.env"
     regexp: "^DNSPROXY_BOOTSTRAP_{{ bootstrap_index + 1 }}="
     line: "DNSPROXY_BOOTSTRAP_{{ bootstrap_index + 1 }}={{ item }}:53"
     state: present
@@ -26,7 +26,7 @@
 
 - name: Set listen port in local dnsproxy .env
   ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../containers/dnsproxy/.env"
+    path: "{{ role_path }}/files/.env"
     regexp: '^DNSPROXY_PORT='
     line: "DNSPROXY_PORT={{ dnsproxy_port }}"
     state: present
@@ -44,7 +44,7 @@
 
 - name: Copy dnsproxy container files
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../containers/dnsproxy/"
+    src: "{{ role_path }}/files/"
     dest: "{{ containers_remote_directory }}/dnsproxy/"
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"

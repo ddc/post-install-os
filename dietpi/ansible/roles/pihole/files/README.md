@@ -57,7 +57,7 @@ Pi-hole v6 stores blocklists in the gravity.db database. You can manage them in 
 **1. Pre-configured Lists (Recommended for initial setup)**
 
 ### Blocklist Management
-Blocklists are managed via `common/containers/pihole/blocklists.txt`:
+Blocklists are managed via `ansible/roles/pihole/files/blocklists.txt`:
 - Edit the file to add/remove blocklists
 - Sync with Ansible: `--tags pihole_blocklists`
 - Or run manually: `bash import_blocklists.sh` (in Pi-hole directory)
