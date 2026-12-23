@@ -356,6 +356,10 @@ function install_uv_apps {
     sudo rm -rf "$HOME/.local/share/uv"
     sudo rm -ff "$HOME/.local/bin/uv" "$HOME/.local/bin/uvx"
     curl --proto '=https' -LsSf https://astral.sh/uv/install.sh | sh
+    mkdir -p "$HOME/.config/uv"
+    if [[ ! -f "$HOME/.config/uv/uv.toml" ]]; then
+        echo 'python-preference = "system"' > "$HOME/.config/uv/uv.toml"
+    fi
 
     for pkg in ${list_uv//,/ }; do
         log_info "Installing uv tool: $pkg"

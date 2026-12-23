@@ -614,7 +614,7 @@ function update_uv_tools {
 
     # Run upgrade and capture output
     local upgrade_output
-    upgrade_output=$(uv tool upgrade --all 2>&1 || true)
+    upgrade_output=$(uv tool upgrade --all --python /usr/bin/python3 2>&1 || true)
 
     # Strip ANSI escape codes for reliable matching
     local clean_output
