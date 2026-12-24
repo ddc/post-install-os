@@ -1,35 +1,8 @@
 ---
-- name: Set DoH upstreams in local dnsproxy .env
-  ansible.builtin.lineinfile:
-    path: "{{ role_path }}/files/.env"
-    regexp: "^DNSPROXY_UPSTREAM_{{ upstream_index + 1 }}="
-    line: "DNSPROXY_UPSTREAM_{{ upstream_index + 1 }}={{ item }}"
-    state: present
-  loop: "{{ dns_doh_upstreams }}"
-  loop_control:
-    index_var: upstream_index
-    label: "DNSPROXY_UPSTREAM_{{ upstream_index + 1 }}={{ item }}"
-  delegate_to: localhost
-
-- name: Set bootstrap resolvers in local dnsproxy .env
-  ansible.builtin.lineinfile:
-    path: "{{ role_path }}/files/.env"
-    regexp: "^DNSPROXY_BOOTSTRAP_{{ bootstrap_index + 1 }}="
-    line: "DNSPROXY_BOOTSTRAP_{{ bootstrap_index + 1 }}={{ item }}:53"
-    state: present
-  loop: "{{ dns_servers_plain[:2] }}"
-  loop_control:
-    index_var: bootstrap_index
-    label: "DNSPROXY_BOOTSTRAP_{{ bootstrap_index + 1 }}={{ item }}:53"
-  delegate_to: localhost
-
-- name: Set listen port in local dnsproxy .env
-  ansible.builtin.lineinfile:
-    path: "{{ role_path }}/files/.env"
-    regexp: '^DNSPROXY_PORT='
-    line: "DNSPROXY_PORT={{ dnsproxy_port }}"
-    state: present
-  delegate_to: localhost
+- name: Check that .env and dnsproxy_port agree
+  ansible.builtin.assert:
+    that: lookup('ansible.builtin.ini', 'DNSPROXY_PORT', type='properties', file=role_path ~ '/files/.env') | int == dnsproxy_port | int
+    fail_msg: "DNSPROXY_PORT in roles/dnsproxy/files/.env must match dnsproxy_port in group_vars/all/dns.yml"
 
 - name: Deploy {{ project_name }}
   import_tasks: ../../../common/compose_stack.yml

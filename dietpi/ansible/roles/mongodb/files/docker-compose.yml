@@ -21,7 +21,7 @@ services:
       --maxConns ${MONGODB_MAX_CONNS}
       --storageEngine wiredTiger
     ports:
-      - "${MONGODB_PORT}:27017"
+      - "192.168.1.100:${MONGODB_PORT}:27017"
     volumes:
       - mongodb_data:/data/db
     networks:

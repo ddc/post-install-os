@@ -169,7 +169,7 @@ ansible/
 ├── group_vars/all/            # global vars, split by topic
 │   ├── connection.yml         # dietpi_host, ssh_port
 │   ├── containers.yml         # containers_remote_directory, containers_clean_on_deploy
-│   ├── dns.yml                # dns_servers_plain, dns_doh_upstreams, dnsproxy_port
+│   ├── dns.yml                # dnsproxy_port
 │   ├── system.yml             # auto_reboot, firewall_enable
 │   └── users.yml              # new_users, remove_dietpi_user
 └── roles/<name>/
@@ -194,7 +194,7 @@ Roles that add hooks around the import:
 
 | Role | Hooks |
 |------|-------|
-| dnsproxy | before: write DoH upstreams, bootstrap resolvers and listen port into `files/.env`. After: verify loopback resolution |
+| dnsproxy | before: check that `files/.env` and `dnsproxy_port` agree. After: verify loopback resolution |
 | homeassistant | after: read `HA_PORT`, wait for the port to answer |
 | pihole | before: `pihole.toml` and `.env` prep, clean-on-deploy. After: health wait, sqlite3, blocklists, database prune, cron, live `pihole-FTL` config, own UFW rules including UDP 53 |
 | kafka, mariadb, mongodb, netdata, portainer, postgres | none, parameters only |
@@ -260,7 +260,8 @@ ansible-playbook -i inventory.yml playbook.yml --tags pihole -e 'containers_clea
 
 ### Other Settings
 - Network configuration (static IPv4/IPv6, host DNS)
-- DNS upstreams, plaintext + DoH (`dns_servers_plain`, `dns_doh_upstreams` in `group_vars/all/dns.yml`)
+- Host DNS (`dns_servers_plain` in `roles/network/vars/main.yml`)
+- DoH upstreams (`roles/dnsproxy/files/.env`)
 - User accounts and SSH keys
 - SSH port and security settings
 - Firewall rules

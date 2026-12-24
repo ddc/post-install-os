@@ -16,7 +16,7 @@ services:
       MARIADB_ROOT_PASSWORD: ${MARIADB_PASSWORD}
       MARIADB_DATABASE: ${MARIADB_DATABASE}
     ports:
-      - "${MARIADB_PORT}:3306"
+      - "192.168.1.100:${MARIADB_PORT}:3306"
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./mysql.cnf:/etc/mysql/conf.d/custom.cnf:ro

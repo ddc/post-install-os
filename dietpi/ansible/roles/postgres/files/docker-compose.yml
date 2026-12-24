@@ -22,7 +22,7 @@ services:
       PGDATABASE: ${POSTGRESQL_DATABASE}
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
     ports:
-      - ${POSTGRESQL_PORT}:5432
+      - "192.168.1.100:${POSTGRESQL_PORT}:5432"
     volumes:
       - postgresql_data:/var/lib/postgresql
     networks:

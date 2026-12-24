@@ -46,7 +46,7 @@ for i in $(seq 1 20); do
         echo -e "${RED}Error: dnsproxy did not answer on 127.0.0.1#${DNSPROXY_PORT}${NC}"
         echo -e "${RED}LAN DNS is down while this is broken. Check: docker logs dnsproxy${NC}"
         echo -e "${YELLOW}Bootstrap DNS (/etc/resolv.conf) must resolve the DoH hostname:${NC}"
-        echo -e "${YELLOW}  cat /etc/resolv.conf && getent hosts dns11.quad9.net${NC}"
+        echo -e "${YELLOW}  cat /etc/resolv.conf && getent hosts dns.quad9.net${NC}"
         exit 1
     fi
     sleep 3

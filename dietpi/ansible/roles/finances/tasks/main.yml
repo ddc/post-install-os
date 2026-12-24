@@ -52,15 +52,15 @@
 
 - name: Create finances database user
   ansible.builtin.shell: |
-    docker exec -e PGPASSWORD=postgres postgres psql -U postgres -tc "SELECT 1 FROM pg_roles WHERE rolname='finances'" | grep -q 1 || \
-    docker exec -e PGPASSWORD=postgres postgres psql -U postgres -c "CREATE USER finances WITH PASSWORD 'finances';"
+    docker exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -U "$POSTGRES_USER" -d postgres "$@"' -- -tc "SELECT 1 FROM pg_roles WHERE rolname='finances'" | grep -q 1 || \
+    docker exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -U "$POSTGRES_USER" -d postgres "$@"' -- -c "CREATE USER finances WITH PASSWORD 'finances';"
   become_user: "{{ new_users[0].name }}"
   changed_when: false
 
 - name: Create finances database
   ansible.builtin.shell: |
-    docker exec -e PGPASSWORD=postgres postgres psql -U postgres -tc "SELECT 1 FROM pg_database WHERE datname='finances'" | grep -q 1 || \
-    docker exec -e PGPASSWORD=postgres postgres psql -U postgres -c "CREATE DATABASE finances OWNER finances;"
+    docker exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -U "$POSTGRES_USER" -d postgres "$@"' -- -tc "SELECT 1 FROM pg_database WHERE datname='finances'" | grep -q 1 || \
+    docker exec postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -U "$POSTGRES_USER" -d postgres "$@"' -- -c "CREATE DATABASE finances OWNER finances;"
   become_user: "{{ new_users[0].name }}"
   changed_when: false
 

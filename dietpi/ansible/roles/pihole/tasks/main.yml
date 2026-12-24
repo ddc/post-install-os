@@ -3,14 +3,6 @@
 
 ##### LOCAL CONFIG PREP #####
 
-- name: Update local Pi-hole pihole.toml
-  ansible.builtin.lineinfile:
-    path: "{{ role_path }}/files/pihole.toml"
-    regexp: '^revServers\s*='
-    line: 'revServers = ["true,{{ pihole_network }},{{ pihole_gateway }},{{ pihole_domain }}"]'
-    state: present
-  delegate_to: localhost
-
 - name: Set webserver threads based on CPU cores (cores * 2)
   ansible.builtin.lineinfile:
     path: "{{ role_path }}/files/pihole.toml"

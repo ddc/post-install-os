@@ -40,9 +40,8 @@ LAN client traffic is encrypted.
   look up the DoH hostnames at startup. Never point these at the local Pi-hole:
   it forwards here, so the two would deadlock on boot.
 
-Defaults are Quad9: `dns11` (malware filtering + ECS, the encrypted equivalent
-of `9.9.9.11`) with `dns` (malware filtering, no ECS) as secondary. Keep these
-in sync with `dns_doh_upstreams` in `ansible/group_vars/all/dns.yml`.
+Defaults are Quad9 `9.9.9.9` and `149.112.112.112` (malware filtering, no ECS). Edit them in
+`.env`; `DNSPROXY_PORT` must match `dnsproxy_port` in `ansible/group_vars/all/dns.yml`.
 
 The defaults are **IP literals**, not hostnames: Quad9's certificate carries IP
 SANs for these addresses, so there is no bootstrap lookup and no plaintext DNS
@@ -122,7 +121,7 @@ its DoH hostname. Bootstrap DNS is broken:
 
 ```bash
 cat /etc/resolv.conf          # must list upstream IPs, never 127.0.0.1 or the Pi's own IP
-getent hosts dns11.quad9.net
+getent hosts dns.quad9.net
 ```
 
 Re-apply with `ansible-playbook -i inventory.yml playbook.yml --tags network`.
