@@ -31,6 +31,29 @@ function stack_is_running {
     [ -n "$(cd "$dir" && docker compose ps -q --status running 2>/dev/null)" ]
 }
 #############################################################################
+function update_project {
+    local dir="${1%/}" name branch current latest
+    name=$(basename "$dir")
+    branch=$(git -C "$dir" rev-parse --abbrev-ref HEAD) || branch=""
+    current=$(git -C "$dir" rev-parse HEAD) || current=""
+    latest=$(git -C "$dir" ls-remote origin "refs/heads/${branch}" | cut -f1) || latest=""
+    if [ -z "$branch" ] || [ -z "$current" ] || [ -z "$latest" ]; then
+        echo "!!! Failed: $name (version check), left running"
+        return 0
+    fi
+    if [ "$current" = "$latest" ]; then
+        log_success "$name is already up to date ($(git -C "$dir" describe --tags --always))"
+        return 0
+    fi
+    log_info "$name has a newer version (${current:0:7} -> ${latest:0:7})"
+    (cd "${dir}/utilities" && bash ./stop.sh && sudo chown -R "$(id -un):$(id -gn)" "$dir" && bash ./update.sh) || echo "!!! Failed: $name (stop/update)"
+    if [ -f "${dir}/utilities/start.sh" ]; then
+        (cd "${dir}/utilities" && bash ./start.sh) || echo "!!! Failed: $name (start)"
+    else
+        log_warn "$name has no utilities/start.sh, left stopped"
+    fi
+}
+#############################################################################
 ARCH=$(uname -m)
 DISTRO=$( (source /etc/os-release && echo "$ID") 2>/dev/null || echo "unknown")
 DISTRO_VERSION=$( (source /etc/os-release && echo "$VERSION_ID") 2>/dev/null || echo "unknown")
@@ -81,14 +104,9 @@ case $DISTRO in
                     else
                         (cd "$dir" && "./${script}") || echo "!!! Failed: $name"
                     fi
-                elif [ -x "${dir}utilities/update.sh" ]; then
+                elif [ -f "${dir}utilities/update.sh" ]; then
                     log_info "$name using project utilities scripts"
-                    (cd "${dir}utilities" && ./stop.sh && ./update.sh) || echo "!!! Failed: $name (stop/update)"
-                    if [ -x "${dir}utilities/start.sh" ]; then
-                        (cd "${dir}utilities" && ./start.sh) || echo "!!! Failed: $name (start)"
-                    else
-                        log_warn "$name has no utilities/start.sh, left stopped"
-                    fi
+                    update_project "$dir"
                 elif grep -qE '^[[:space:]]+build:' "${dir}docker-compose.yml"; then
                     log_warn "$name has no update script, rebuilding from source"
                     (cd "$dir" && docker compose build --pull && docker compose down -t 30 && docker compose up -d --remove-orphans) || echo "!!! Failed: $name"

@@ -14,7 +14,10 @@ services:
       TZ: ${TZ}
       FTLCONF_misc_dnsmasq_lines: ${MISC_DNSMASQ_LINES}
       FTLCONF_webserver_api_password: ${WEBPASSWORD}
-      FTLCONF_webserver_port: ${WEBPORT}
+      FTLCONF_webserver_port: "${WEBPORT}r,${WEBPORT_HTTPS}s"
+      FTLCONF_webserver_domain: ${WEBDOMAIN}
+      FTLCONF_webserver_tls_cert: /certs/server.pem
+      FTLCONF_webserver_advancedOpts: "ssl_cipher_list=TLS1-3-AES-256-GCM-SHA384,TLS1-3-CHACHA20-POLY1305-SHA256,TLS1-3-AES-128-GCM-SHA256"
       PIHOLE_UID: ${PIHOLE_UID}
       PIHOLE_GID: ${PIHOLE_GID}
     logging:
@@ -25,6 +28,7 @@ services:
     volumes:
       - pihole_data:/etc/pihole
       - dnsmasq_data:/etc/dnsmasq.d
+      - ./certs:/certs:ro
       # - ./pihole.toml:/etc/pihole/pihole.toml
     healthcheck:
       test: ["CMD-SHELL", "pgrep pihole-FTL && nc -z 127.0.0.1 53 || exit 1"]

@@ -1,5 +1,11 @@
 ---
 
+- name: Check local SSL certificate files
+  import_tasks: ../../../common/ssl_certs.yml
+  vars:
+    ssl_certs_check_only: true
+    ssl_certs_files: "{{ finances_ssl_certs_files }}"
+
 - name: Check if finances directory exists
   ansible.builtin.stat:
     path: "{{ finances_install_dir }}"
@@ -33,15 +39,6 @@
     mode: '0600'
   become: yes
 
-- name: Upload SSL certificates
-  ansible.builtin.copy:
-    src: certs/
-    dest: "{{ finances_install_dir }}/certs/"
-    owner: "{{ new_users[0].name }}"
-    group: "{{ new_users[0].name }}"
-    mode: '0644'
-  become: yes
-
 - name: Wait for postgres container to be healthy
   ansible.builtin.shell: docker inspect --format='{% raw %}{{.State.Health.Status}}{% endraw %}' postgres
   register: postgres_health
@@ -73,6 +70,13 @@
     find {{ finances_install_dir }}/utilities/ -name "*.sh" -exec chmod 755 {} +
   become: yes
   changed_when: true
+
+- name: Upload SSL certificates
+  import_tasks: ../../../common/ssl_certs.yml
+  vars:
+    ssl_certs_directory: "{{ finances_install_dir }}/certs"
+    ssl_certs_owner: "{{ new_users[0].name }}"
+    ssl_certs_files: "{{ finances_ssl_certs_files }}"
 
 - name: Create backend logs directory owned by container user nobody (UID 65534)
   ansible.builtin.file:
@@ -109,13 +113,6 @@
     chdir: "{{ finances_install_dir }}"
   become_user: "{{ new_users[0].name }}"
 
-- name: Display finances access info
-  ansible.builtin.debug:
-    msg: |
-      Finances App deployed!
-      URL: https://{{ ansible_default_ipv4.address }}
-      CA cert for browser: {{ finances_install_dir }}/certs/finances_ca.crt
-
 ##### FIREWALL RULES #####
 
 - name: Check if UFW is available (finances)
@@ -131,7 +128,13 @@
   register: finances_port
   changed_when: false
   failed_when: false
-  when: firewall_enable
+
+- name: Display finances access info
+  ansible.builtin.debug:
+    msg: |
+      Finances App deployed!
+      URL: https://{{ ansible_default_ipv4.address }}:{{ finances_port.stdout | default('443', true) }}
+      CA cert for browser: {{ finances_install_dir }}/certs/finances_ca.crt
 
 - name: Allow Finances frontend port through firewall
   become: yes

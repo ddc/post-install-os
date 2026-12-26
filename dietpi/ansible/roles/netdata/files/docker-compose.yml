@@ -6,6 +6,7 @@ services:
     restart: always
     init: true
     env_file: .env
+    command: ["-W", "set", "web", "tls ciphers", "ECDHE-ECDSA-AES256-GCM-SHA384", "-W", "set", "directories", "cache", "/var/lib/netdata/cache"]
     logging:
       driver: "json-file"
       options:
@@ -24,9 +25,9 @@ services:
       NETDATA_CLAIM_ROOMS: ${NETDATA_CLAIM_ROOMS}
       NETDATA_CLAIM_URL: ${NETDATA_CLAIM_URL}
     volumes:
-      - netdata_config:/etc/netdata
-      - netdata_lib:/var/lib/netdata
-      - netdata_cache:/var/cache/netdata
+      - ./certs/cert.pem:/etc/netdata/ssl/cert.pem:ro
+      - ./certs/key.pem:/etc/netdata/ssl/key.pem:ro
+      - netdata_data:/var/lib/netdata
       - /etc/passwd:/host/etc/passwd:ro
       - /etc/group:/host/etc/group:ro
       - /etc/localtime:/etc/localtime:ro
@@ -38,7 +39,7 @@ services:
     networks:
       - netdata_network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:19999/api/v1/info"]
+      test: ["CMD", "curl", "-fk", "https://localhost:19999/api/v1/info"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -50,12 +51,6 @@ networks:
     name: netdata_network
 
 volumes:
-  netdata_config:
+  netdata_data:
     driver: local
-    name: netdata_config
-  netdata_lib:
-    driver: local
-    name: netdata_lib
-  netdata_cache:
-    driver: local
-    name: netdata_cache
+    name: netdata_data

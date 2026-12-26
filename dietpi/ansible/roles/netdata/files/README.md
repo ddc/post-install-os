@@ -25,13 +25,13 @@ NETDATA_CLAIM_URL=https://app.netdata.cloud
 
 ### Ports
 
-- **19999**: Web interface (HTTP)
+- **19999**: Web interface (HTTPS, HTTP redirects to it)
 
 ## Access
 
 After deployment, access Netdata at:
-- **Local**: `http://localhost:19999`
-- **Remote**: `http://<raspberry-pi-ip>:19999`
+- **Local**: `https://localhost:19999`
+- **Remote**: `https://<raspberry-pi-ip>:19999`
 
 ## Netdata Cloud (Optional)
 
@@ -54,6 +54,8 @@ To connect your Netdata instance to Netdata Cloud for remote monitoring:
 
 
 ## Volume Mounts
+
+Netdata keeps its metrics history, node ID and Netdata Cloud link in one volume, `netdata_data`.
 
 The container has access to:
 - `/proc` - Process information
@@ -81,12 +83,13 @@ AppArmor is disabled for this container to allow full system monitoring.
 
 ### Network
 - Runs on isolated `netdata_network`
-- Web interface is HTTP only (use reverse proxy for HTTPS)
+- Web interface uses the shared SSL certificate from `certs/` and accepts TLS 1.3 only
+- The `tls ciphers` value in `docker-compose.yml` is what blocks TLS 1.2, and it relies on the certificate using an RSA key
 
 ## Customization
 
 ### Config Files
-Configuration files are stored in the `netdata_config` volume. To customize:
+Changes made inside the container are kept on restart, but lost when the container is recreated (deploy or update). To customize:
 
 ```bash
 # Access the container
@@ -128,7 +131,7 @@ docker ps | grep netdata
 docker port netdata
 
 # Test locally
-curl http://localhost:19999
+curl -k https://localhost:19999/api/v1/info
 ```
 
 ### High Resource Usage

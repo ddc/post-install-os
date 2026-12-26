@@ -1,4 +1,17 @@
 ---
+- name: Upload {{ project_name }} SSL certificates
+  import_tasks: ../../../common/ssl_certs.yml
+  vars:
+    ssl_certs_directory: "{{ containers_remote_directory }}/{{ project_name }}/certs"
+    ssl_certs_owner: "root"
+    ssl_certs_files:
+      - src: "{{ certs_server_filename }}.crt"
+        dest: server.crt
+        mode: '0644'
+      - src: "{{ certs_server_filename }}.key"
+        dest: server.key
+        mode: '0600'
+
 - name: Deploy {{ project_name }}
   import_tasks: ../../../common/compose_stack.yml
   vars:
@@ -21,3 +34,18 @@
     port: "{{ homeassistant_port.stdout | default('8123', true) }}"
     timeout: 300
   when: stack_running.rc != 0
+
+##### HTTPS #####
+- name: Configure Home Assistant HTTPS
+  import_tasks: https.yml
+
+##### CRON #####
+- name: Create cron job for weekly Home Assistant updates (every Monday at 1 AM)
+  ansible.builtin.cron:
+    name: "Update Home Assistant container"
+    minute: "0"
+    hour: "1"
+    weekday: "1"
+    user: "{{ new_users[0].name }}"
+    job: "cd {{ containers_remote_directory }}/{{ project_name }} && ./update_homeassistant.sh > /dev/null 2>&1"
+    state: present

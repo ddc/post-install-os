@@ -1,2 +1,5 @@
 ---
 project_name: homeassistant
+homeassistant_web_port: "{{ homeassistant_port.stdout | default('8123', true) }}"
+homeassistant_url: "https://{{ dietpi_host }}:{{ homeassistant_web_port }}"
+homeassistant_https_retries: 60

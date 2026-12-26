@@ -24,7 +24,7 @@ services:
     ports:
       - "192.168.1.100:${POSTGRESQL_PORT}:5432"
     volumes:
-      - postgresql_data:/var/lib/postgresql
+      - postgres_data:/var/lib/postgresql
     networks:
       - postgres_network
     command: >
@@ -47,6 +47,6 @@ networks:
     name: postgres_network
 
 volumes:
-  postgresql_data:
+  postgres_data:
     driver: local
-    name: postgresql_data
+    name: postgres_data

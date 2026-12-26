@@ -1,0 +1,81 @@
+---
+- name: Wait for Home Assistant to be healthy
+  ansible.builtin.command: docker inspect --format {% raw %}'{{ .State.Health.Status }}'{% endraw %} homeassistant
+  become_user: "{{ new_users[0].name }}"
+  register: homeassistant_health
+  until: homeassistant_health.stdout == 'healthy'
+  retries: 60
+  delay: 10
+  changed_when: false
+
+- name: Compare the Home Assistant HTTPS settings
+  ansible.builtin.shell: docker exec -i homeassistant python3 - check '{{ homeassistant_url }}' < configure_https.py
+  args:
+    chdir: "{{ containers_remote_directory }}/{{ project_name }}"
+  become_user: "{{ new_users[0].name }}"
+  register: homeassistant_https_check
+  changed_when: false
+  failed_when: homeassistant_https_check.rc not in [0, 3]
+
+- name: Apply the Home Assistant HTTPS settings
+  when: homeassistant_https_check.rc == 3
+  block:
+    - name: Stop Home Assistant
+      ansible.builtin.command: docker compose stop
+      args:
+        chdir: "{{ containers_remote_directory }}/{{ project_name }}"
+      become_user: "{{ new_users[0].name }}"
+
+    - name: Write the Home Assistant HTTPS settings
+      ansible.builtin.shell: >-
+        docker compose run --rm -T --no-deps --entrypoint python3 homeassistant
+        - apply '{{ homeassistant_url }}' < configure_https.py
+      args:
+        chdir: "{{ containers_remote_directory }}/{{ project_name }}"
+      become_user: "{{ new_users[0].name }}"
+
+    - name: Start Home Assistant
+      ansible.builtin.command: docker compose start
+      args:
+        chdir: "{{ containers_remote_directory }}/{{ project_name }}"
+      become_user: "{{ new_users[0].name }}"
+
+    - name: Wait for Home Assistant to answer over HTTPS
+      ansible.builtin.command: curl -fsk -o /dev/null --max-time 10 https://127.0.0.1:{{ homeassistant_web_port }}/manifest.json
+      register: homeassistant_https_answer
+      until: homeassistant_https_answer.rc == 0
+      retries: "{{ homeassistant_https_retries }}"
+      delay: 5
+      changed_when: false
+
+    - name: Confirm the Home Assistant HTTPS settings
+      ansible.builtin.shell: docker exec -i homeassistant python3 - confirm '{{ homeassistant_url }}' < configure_https.py
+      args:
+        chdir: "{{ containers_remote_directory }}/{{ project_name }}"
+      become_user: "{{ new_users[0].name }}"
+      changed_when: false
+
+  rescue:
+    - name: Stop Home Assistant before the rollback
+      ansible.builtin.command: docker compose stop
+      args:
+        chdir: "{{ containers_remote_directory }}/{{ project_name }}"
+      become_user: "{{ new_users[0].name }}"
+
+    - name: Restore the previous Home Assistant settings
+      ansible.builtin.shell: >-
+        docker compose run --rm -T --no-deps --entrypoint python3 homeassistant
+        - restore < configure_https.py
+      args:
+        chdir: "{{ containers_remote_directory }}/{{ project_name }}"
+      become_user: "{{ new_users[0].name }}"
+
+    - name: Start Home Assistant with the previous settings
+      ansible.builtin.command: docker compose start
+      args:
+        chdir: "{{ containers_remote_directory }}/{{ project_name }}"
+      become_user: "{{ new_users[0].name }}"
+
+    - name: Report the failed HTTPS setup
+      ansible.builtin.fail:
+        msg: "Home Assistant did not accept the HTTPS settings. The previous settings were restored. Logs: docker logs homeassistant"

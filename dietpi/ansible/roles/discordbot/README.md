@@ -64,8 +64,8 @@ role adds no firewall rules.
    and removes `localhost/discordbot:latest`, then the directory is removed for a fresh clone.
 2. **Clone** — the repository is cloned over SSH (`git@github.com:ddc/DiscordBot.git`,
    branch `master`).
-3. **Logs** — the repo's `logs/` directory is replaced with a symlink to
-   `/var/log/discordbot`, matching the compose `./logs` volume mount.
+3. **Logs** — the repo's `logs/` directory is owned by the container user (uid 65534),
+   matching the compose `./logs` volume mount. It is recreated on every deploy.
 4. **Configure** — `files/.env.<env_type>` is uploaded to `<project_location>/.env` (mode 0600).
 5. **Database** — the role waits for the shared `postgres` container to be healthy. The bot's
    own Alembic migrations (`src/database/migrations/env.py`) connect as the `postgres`
@@ -96,7 +96,7 @@ Defined in `vars/main.yml`:
 |--------------------|------------------------------------------------|--------------------------------------------------|
 | `project_name`     | `discordbot`                                   | Project name                                     |
 | `project_location` | `{{ containers_remote_directory }}/discordbot` | Install directory (`/opt/containers/discordbot`) |
-| `logs_location`    | `/var/log/discordbot`                          | Centralized log directory                        |
+| `logs_location`    | `{{ project_location }}/logs`                  | Log directory                                    |
 | `git_repo`         | `git@github.com:ddc/DiscordBot.git`            | Repository (SSH)                                 |
 | `git_branch`       | `master`                                       | Branch to clone                                  |
 | `env_type`         | `prod`                                         | Selects `files/.env.{{ env_type }}`              |
@@ -159,7 +159,7 @@ created; the bot connects as the existing `postgres` superuser.
    ```bash
    docker ps | grep discordbot
    docker logs -f discordbot
-   tail -f /var/log/discordbot/DiscordBot.log
+   tail -f /opt/containers/discordbot/logs/DiscordBot.log
    ```
 
 ---
@@ -174,12 +174,10 @@ created; the bot connects as the existing `postgres` superuser.
 │   ├── start.sh        # build + start containers
 │   ├── stop.sh         # stop containers + remove the app image
 │   └── update.sh       # git fetch/reset + fix perms (no container lifecycle)
-├── logs/               # symlink -> /var/log/discordbot
+├── logs/
+│   └── DiscordBot.log
 ├── .env                # uploaded from files/.env.<env_type>
 └── [application files...]
-
-/var/log/discordbot/
-└── DiscordBot.log
 ```
 
 ---

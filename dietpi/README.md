@@ -155,6 +155,67 @@ on subsequent runs it invokes the container's `update_<name>.sh` script
 
 ---
 
+## SSL Certificate
+
+One certificate covers every web container, so only one CA has to be imported in the browser.
+
+1. Edit `group_vars/all/certs.yml`: validity, names, IP addresses, subject, key sizes. The Pi's
+   address comes from `dietpi_host` in `group_vars/all/connection.yml`, which must be an IP address.
+   `certs_subject_base` applies to the CA only.
+2. Create the certificate:
+
+   ```bash
+   cd dietpi/ansible
+   ./certs/create_ssl_certs.sh
+   ```
+
+3. Import `certs/rpi_ca.crt` in the browser as a trusted authority.
+4. Deploy the containers. Pi-hole uses port 443 and Finances defaults to it too, so set
+   `FRONTEND_PORT=8443` in `roles/finances/files/.env.prod`. If Finances already runs on 443,
+   deploy it before Pi-hole:
+
+   ```bash
+   ansible-playbook -i inventory.yml playbook.yml --tags finances
+   ansible-playbook -i inventory.yml playbook.yml --tags pihole
+   ansible-playbook -i inventory.yml playbook.yml --tags portainer,netdata,homeassistant
+   ```
+
+| Service        | Address                       | Port setting                                      |
+|----------------|-------------------------------|---------------------------------------------------|
+| Pi-hole        | `https://<pi-ip>/`            | `WEBPORT_HTTPS`; `WEBPORT` (80) redirects to it   |
+| Finances       | `https://<pi-ip>:8443`        | `FRONTEND_PORT`                                   |
+| Portainer      | `https://<pi-ip>:9443`        | `PORTAINER_HTTPS_PORT`                            |
+| Netdata        | `https://<pi-ip>:19999`       | `NETDATA_PORT`                                    |
+| Home Assistant | `https://<pi-ip>:8123`        | `HA_PORT`                                         |
+
+What each run of the script replaces:
+
+| Command                            | `rpi_server.*` | `rpi_ca.*` | Import in browsers again |
+|------------------------------------|----------------|------------|--------------------------|
+| `create_ssl_certs.sh`              | replaced       | kept       | no                       |
+| `create_ssl_certs.sh --new-ca`     | replaced       | replaced   | yes                      |
+| `create_ssl_certs.sh`, no CA files | created        | created    | yes                      |
+
+If only one of the two CA files is missing, the script stops and changes nothing.
+
+- `rpi_ca.crt` (`certs_ca_days`) is the one browsers trust. `rpi_server.crt` (`certs_server_days`) is the one the
+  containers present. It cannot outlive the CA, and Apple devices limit it to 825 days.
+- **TLS 1.3 only:** Pi-hole, Netdata, Finances and Home Assistant.
+  Portainer has no such setting and also accepts TLS 1.2.
+- **Renew:** run the script again before `rpi_server.crt` expires, then redeploy all five containers. They keep
+  the old certificate until then. Nothing warns about the expiry date; the script prints it.
+- **Address changed:** update `dietpi_host`, run the script again and redeploy. The address is also set in
+  `static_ipv4_address` (`roles/network/vars/main.yml`) and in the postgres, mariadb and mongodb compose files.
+- **Replace the CA:** `./certs/create_ssl_certs.sh --new-ca`, redeploy, then import the new `rpi_ca.crt`.
+- Do not stop Pi-hole before deploying it: a stopped container is treated as a first install, and the live
+  `pihole.toml` is overwritten. To free port 443, stop only Finances.
+- Every deploy deletes the container's `certs` directory on the Pi and uploads the local files again.
+  It stops if they are missing, and never creates them.
+- The certificate files are git-ignored. `rpi_ca.key` is never uploaded; keep a private backup of
+  `rpi_ca.key` and `rpi_ca.crt`.
+
+---
+
 ## Role Structure
 
 Compose-based container roles share one deploy/upgrade flow in `ansible/common/compose_stack.yml`.
@@ -165,9 +226,13 @@ parameter that only one role defines silently applies to every other role too.
 
 ```
 ansible/
-├── common/compose_stack.yml   # shared deploy/upgrade flow
+├── certs/create_ssl_certs.sh  # creates the shared SSL certificate
+├── common/
+│   ├── compose_stack.yml      # shared deploy/upgrade flow
+│   └── ssl_certs.yml          # checks and uploads the shared SSL certificate
 ├── group_vars/all/            # global vars, split by topic
-│   ├── connection.yml         # dietpi_host, ssh_port
+│   ├── certs.yml              # SSL certificate settings
+│   ├── connection.yml         # dietpi_host (IP address), ssh_port
 │   ├── containers.yml         # containers_remote_directory, containers_clean_on_deploy
 │   ├── dns.yml                # dnsproxy_port
 │   ├── system.yml             # auto_reboot, firewall_enable
@@ -195,9 +260,10 @@ Roles that add hooks around the import:
 | Role | Hooks |
 |------|-------|
 | dnsproxy | before: check that `files/.env` and `dnsproxy_port` agree. After: verify loopback resolution |
-| homeassistant | after: read `HA_PORT`, wait for the port to answer |
-| pihole | before: `pihole.toml` and `.env` prep, clean-on-deploy. After: health wait, sqlite3, blocklists, database prune, cron, live `pihole-FTL` config, own UFW rules including UDP 53 |
-| kafka, mariadb, mongodb, netdata, portainer, postgres | none, parameters only |
+| homeassistant | before: SSL certificate. After: read `HA_PORT`, wait for the port to answer, set the HTTPS settings and local URL, cron |
+| pihole | before: `pihole.toml` and `.env` prep, clean-on-deploy, SSL certificate. After: health wait, sqlite3, blocklists, database prune, cron, live `pihole-FTL` config, own UFW rules including UDP 53 |
+| netdata, portainer | before: SSL certificate |
+| kafka, mariadb, mongodb, postgres | none, parameters only |
 
 `discordbot` and `finances` stay self-contained: they are git-cloned projects deployed through
 their own `utilities/` scripts rather than a compose file in `files/`.
@@ -296,7 +362,9 @@ rm -f /tmp/boot.conf
 ### SSH Connection Issues
 - Ensure SSH keys are properly configured in `group_vars/all/users.yml`
 - Use `-k` flag to prompt for password: `ansible-playbook -i inventory.yml playbook.yml -k`
-- Check inventory.yml has correct IP address
+- Check `dietpi_host` in `group_vars/all/connection.yml` has the Pi's IP address
+- Ansible matches `~/.ssh/config` entries by that IP, so a `Host rpi` alias does not apply. User and key come from
+  `inventory.yml` and `group_vars/all/users.yml`
 
 ### Pi-hole Slow Startup
 - Run database cleanup: `--tags pihole_cleanup`
@@ -306,7 +374,6 @@ rm -f /tmp/boot.conf
 ### Container Deployment Issues
 - Verify Docker is running: `docker ps`
 - Check container logs: `docker logs <container_name>`
-- Check update script logs: `/var/log/pihole-update.log` (pihole only)
 
 ### Firewall Lockout
 - Ensure SSH port is allowed before enabling firewall

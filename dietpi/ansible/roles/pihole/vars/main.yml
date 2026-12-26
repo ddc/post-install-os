@@ -2,3 +2,8 @@
 pihole_dnssec: true
 
 project_name: pihole
+
+pihole_ssl_certs_files:
+  - src: "{{ certs_server_filename }}.pem"
+    dest: server.pem
+    mode: '0600'

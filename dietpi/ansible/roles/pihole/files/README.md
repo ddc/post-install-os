@@ -8,7 +8,9 @@ Pi-hole network-wide ad blocking via DNS sinkhole.
 
 - `TZ`: Timezone (e.g., `America/Sao_Paulo`, `America/New_York`)
 - `WEBPASSWORD`: Admin password for web interface
-- `WEB_PORT`: Web interface port (default: 80)
+- `WEBPORT`: HTTP port, redirects to HTTPS (default: 80)
+- `WEBPORT_HTTPS`: Web interface port (default: 443)
+- `WEBDOMAIN`: Address that opens the admin page at `/`, set by Ansible from `dietpi_host`
 
 **Note**: Pi-hole v6 uses `pihole.toml` for most configuration. See the TOML file for DNS, DNSSEC, caching, and other settings.
 
@@ -83,7 +85,8 @@ Add blocklists manually via the web interface:
 
 ## Access
 
-- **Web Interface**: `http://<raspberry-pi-ip>/admin`
+- **Web Interface**: `https://<raspberry-pi-ip>/` (or `https://pi.hole/admin`), TLS 1.3 only
+- **Certificate**: shared SSL certificate, uploaded by Ansible to `certs/`
 - **Password**: Set in `.env` file
 
 ## Router Configuration

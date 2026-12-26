@@ -53,11 +53,34 @@ directory and the integration fails confusingly, so check before uncommenting.
 ```bash
 docker compose up -d              # start
 docker compose logs -f            # follow logs (watch the first boot here)
-bash update_homeassistant.sh      # backup + pull + recreate + prune
+bash update_homeassistant.sh      # pull + backup + recreate + prune
 ```
 
+A cron job runs `update_homeassistant.sh` every Monday at 01:00.
+
 First boot takes several minutes on a Pi 5 while HA installs integration
-dependencies. The UI is at `http://<pi-ip>:8123` and walks through onboarding.
+dependencies. The UI is at `https://<pi-ip>:8123` and walks through onboarding.
+
+## HTTPS
+
+Every Ansible deploy uploads the shared certificate and sets these in Home
+Assistant, before or after onboarding:
+
+- SSL certificate path: `/certs/server.crt`
+- SSL key path: `/certs/server.key`
+- SSL profile: Modern v6, which is TLS 1.3 only
+- Local network URL: `https://<dietpi_host>:<HA_PORT>`
+
+`configure_https.py` writes them to `/config/.storage` while the container is
+stopped. Nothing is written or restarted when they already match. Changes made
+to these four settings in the UI are overwritten by the next deploy.
+
+If Home Assistant does not come up with the certificate, the deploy restores the
+previous settings and fails. It also fails, without writing anything, when Home
+Assistant changes its storage format.
+
+Port 8123 only answers HTTPS. Use that address in the mobile app and in anything
+else that connects to it.
 
 ## Adding the Zigbee dongle (Sonoff ZBDongle-E / EFR32MG24)
 
@@ -103,11 +126,11 @@ migration leaves HA unable to read its own database.
 
 ```bash
 docker compose down
-docker run --rm \
-    -v homeassistant_config:/config \
+docker run --rm --entrypoint sh \
+    -v homeassistant_data:/config \
     -v "${HOME}/homeassistant_backups:/backup" \
-    alpine:3 \
-    sh -c "rm -rf /config/* /config/..?* && tar xzf /backup/homeassistant_<timestamp>.tar.gz -C /config"
+    ghcr.io/home-assistant/home-assistant:stable \
+    -c "rm -rf /config/* /config/..?* && tar xzf /backup/homeassistant_<timestamp>.tar.gz -C /config"
 ```
 
 Then pin the previous tag in `docker-compose.yml` (`image:` line) and
@@ -120,7 +143,7 @@ leaves the newer HA looking at an older database.
 
 ```bash
 docker ps --filter name=homeassistant
-curl -sI http://127.0.0.1:8123
+curl -skI https://127.0.0.1:8123
 sudo ufw status | grep 8123
 ```
 

@@ -5,6 +5,7 @@ services:
     hostname: portainer
     restart: always
     env_file: .env
+    command: --sslcert /certs/server.crt --sslkey /certs/server.key
     environment:
       TZ: ${TZ}
     logging:
@@ -13,11 +14,11 @@ services:
         max-size: "10m"
         max-file: "3"
     ports:
-      - "${PORTAINER_WEB_PORT}:9000"
-      - "${PORTAINER_EDGE_PORT}:8000"
+      - "${PORTAINER_HTTPS_PORT}:9443"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - portainer_data:/data
+      - ./certs:/certs:ro
     networks:
       - portainer_network
 

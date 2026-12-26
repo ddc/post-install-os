@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Home Assistant Container Update Script
-# Backs up the config volume, pulls latest image, recreates container, prunes.
+# Pulls latest image, backs up the config volume, recreates container, prunes.
 #
 # Backup runs BEFORE any destructive action: HA migrates its config and
 # SQLite recorder database on upgrade, and those migrations are not reversible.
@@ -37,19 +37,31 @@ cd "${SCRIPT_DIR}"
 HA_PORT=$(grep '^HA_PORT=' .env | cut -d '=' -f 2)
 HA_PORT="${HA_PORT:-8123}"
 
+resume_on_failure() {
+    echo -e "${RED}Error: backup failed, starting Home Assistant again without updating${NC}"
+    rm -f "${BACKUP_FILE}"
+    docker compose start
+}
+
+##### PULL #####
+
+echo -e "${GREEN}Pulling latest image...${NC}"
+docker compose pull
+
 ##### BACKUP #####
 
 mkdir -p "${BACKUP_DIR}"
 echo -e "${GREEN}Creating backup at ${BACKUP_FILE}...${NC}"
 
 # Stop first so the recorder database is not copied mid-write.
+trap resume_on_failure EXIT
 docker compose stop
 
-docker run --rm \
-    -v homeassistant_config:/config:ro \
+docker run --rm --entrypoint tar \
+    -v homeassistant_data:/config:ro \
     -v "${BACKUP_DIR}:/backup" \
-    alpine:3 \
-    tar czf "/backup/$(basename "${BACKUP_FILE}")" -C /config .
+    "$(docker inspect --format '{{.Config.Image}}' homeassistant)" \
+    czf "/backup/$(basename "${BACKUP_FILE}")" -C /config .
 
 echo -e "${GREEN}Backup size: $(du -h "${BACKUP_FILE}" | cut -f1)${NC}"
 
@@ -61,9 +73,7 @@ fi
 
 ##### UPGRADE #####
 
-echo -e "${GREEN}Pulling latest image...${NC}"
-docker compose pull
-
+trap - EXIT
 echo -e "${GREEN}Recreating container...${NC}"
 docker compose down
 docker compose up -d
@@ -97,5 +107,9 @@ docker image prune -f >/dev/null || true
 
 echo ""
 echo -e "${GREEN}Done! Home Assistant updated successfully.${NC}"
-echo -e "${GREEN}UI: http://$(hostname -I | awk '{print $1}'):${HA_PORT}${NC}"
+SCHEME=http
+if curl -fsk -o /dev/null "https://127.0.0.1:${HA_PORT}/manifest.json"; then
+    SCHEME=https
+fi
+echo -e "${GREEN}UI: ${SCHEME}://$(hostname -I | awk '{print $1}'):${HA_PORT}${NC}"
 echo -e "${GREEN}Backup kept at: ${BACKUP_FILE}${NC}"

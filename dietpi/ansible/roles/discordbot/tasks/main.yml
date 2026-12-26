@@ -31,16 +31,6 @@
     mode: '0755'
   become: yes
 
-- name: Create discordbot logs directory (owned by uid 65534 = container user, matches Dockerfile USER)
-  ansible.builtin.file:
-    path: "{{ logs_location }}"
-    state: directory
-    owner: "65534"
-    group: "65534"
-    mode: '0755'
-    recurse: yes
-  become: yes
-
 - name: Test SSH connectivity to GitHub
   ansible.builtin.command: ssh -T git@github.com -o StrictHostKeyChecking=no
   register: github_ssh_test
@@ -57,12 +47,6 @@
     force: yes
   become_user: "{{ new_users[0].name }}"
 
-- name: Remove repository logs directory
-  ansible.builtin.file:
-    path: "{{ project_location }}/logs"
-    state: absent
-  become: yes
-
 - name: Set ownership of cloned repository
   ansible.builtin.file:
     path: "{{ project_location }}"
@@ -70,14 +54,6 @@
     group: "{{ new_users[0].name }}"
     recurse: yes
   become: yes
-
-- name: Symlink logs directory to centralized location
-  ansible.builtin.file:
-    src: "{{ logs_location }}"
-    dest: "{{ project_location }}/logs"
-    state: link
-    force: yes
-  become_user: "{{ new_users[0].name }}"
 
 - name: Upload .env file ({{ env_type }})
   ansible.builtin.copy:

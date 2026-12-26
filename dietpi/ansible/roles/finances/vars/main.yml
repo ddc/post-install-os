@@ -2,3 +2,13 @@
 finances_repo_url: "git@github.com:ddc/finances.git"
 finances_install_dir: "{{ containers_remote_directory }}/finances"
 env_type: prod
+finances_ssl_certs_files:
+  - src: "{{ certs_server_filename }}.crt"
+    dest: finances_server.crt
+    mode: '0644'
+  - src: "{{ certs_server_filename }}.key"
+    dest: finances_server.key
+    mode: '0644'
+  - src: "{{ certs_ca_filename }}.crt"
+    dest: finances_ca.crt
+    mode: '0644'
