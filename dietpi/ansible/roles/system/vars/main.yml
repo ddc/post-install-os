@@ -1,5 +1,5 @@
 ---
-hostname: "DietPi"
+hostname: "rpi"
 
 # Cloudflare time.cloudflare.com (primary)
 # Google time.google.com (fallback)

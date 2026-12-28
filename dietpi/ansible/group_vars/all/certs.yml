@@ -6,6 +6,8 @@ certs_server_key_bits: 3072
 certs_subject_base: "/C=BR/ST=SP/L=SaoPaulo/O=DDCSoftwares/OU=IT"
 certs_ca_common_name: "Raspberry Pi CA"
 certs_server_common_name: "{{ dietpi_host }}"
+certs_ca_filename: "rpi_ca"
+certs_server_filename: "rpi_server"
 certs_dns_names:
   - "localhost"
   - "rpi"
@@ -13,5 +15,3 @@ certs_dns_names:
 certs_ip_addresses:
   - "127.0.0.1"
   - "{{ dietpi_host }}"
-certs_ca_filename: "rpi_ca"
-certs_server_filename: "rpi_server"

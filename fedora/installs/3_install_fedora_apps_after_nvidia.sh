@@ -8,6 +8,8 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 #############################################################################
 ROUTER_CIFS="192.168.1.1/sda1"
+RPI_IP="192.168.1.100"
+RPI_HOSTNAME="rpi"
 USE_1PASSWORD_SSH_AGENT=false
 #############################################################################
 RED="\033[1;91m"
@@ -954,6 +956,16 @@ EOF
     return 0
 }
 #############################################################################
+function configure_hosts_file {
+    log_action "Add Raspberry Pi to /etc/hosts"
+    if ! grep -qE "^[^#]*[[:space:]]${RPI_HOSTNAME}([[:space:]]|$)" /etc/hosts; then
+        echo "${RPI_IP} ${RPI_HOSTNAME}" | sudo tee -a /etc/hosts > /dev/null
+        log_success "Added ${RPI_HOSTNAME} to /etc/hosts"
+    else
+        log_info "${RPI_HOSTNAME} already in /etc/hosts, skipping"
+    fi
+}
+#############################################################################
 function configure_grub_modifications {
     ### GRUB_CMDLINE_LINUX="rhgb quiet rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core intel_pstate=passive"
     log_action "Starting GRUB modifications"
@@ -1375,6 +1387,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
 
         configure_auto_login
         configure_fstab_mounts
+        configure_hosts_file
         configure_grub_modifications
         configure_cpu_frequency
         configure_rtc_localtime

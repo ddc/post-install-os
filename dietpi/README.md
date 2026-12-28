@@ -166,7 +166,7 @@ One certificate covers every web container, so only one CA has to be imported in
 
    ```bash
    cd dietpi/ansible
-   ./certs/create_ssl_certs.sh
+   ./certs/create_tls_certs.sh
    ```
 
 3. Import `certs/rpi_ca.crt` in the browser as a trusted authority.
@@ -192,9 +192,9 @@ What each run of the script replaces:
 
 | Command                            | `rpi_server.*` | `rpi_ca.*` | Import in browsers again |
 |------------------------------------|----------------|------------|--------------------------|
-| `create_ssl_certs.sh`              | replaced       | kept       | no                       |
-| `create_ssl_certs.sh --new-ca`     | replaced       | replaced   | yes                      |
-| `create_ssl_certs.sh`, no CA files | created        | created    | yes                      |
+| `create_tls_certs.sh`              | replaced       | kept       | no                       |
+| `create_tls_certs.sh --new-ca`     | replaced       | replaced   | yes                      |
+| `create_tls_certs.sh`, no CA files | created        | created    | yes                      |
 
 If only one of the two CA files is missing, the script stops and changes nothing.
 
@@ -206,11 +206,13 @@ If only one of the two CA files is missing, the script stops and changes nothing
   the old certificate until then. Nothing warns about the expiry date; the script prints it.
 - **Address changed:** update `dietpi_host`, run the script again and redeploy. The address is also set in
   `static_ipv4_address` (`roles/network/vars/main.yml`) and in the postgres, mariadb and mongodb compose files.
-- **Replace the CA:** `./certs/create_ssl_certs.sh --new-ca`, redeploy, then import the new `rpi_ca.crt`.
+- **Replace the CA:** `./certs/create_tls_certs.sh --new-ca`, redeploy, then import the new `rpi_ca.crt`.
 - Do not stop Pi-hole before deploying it: a stopped container is treated as a first install, and the live
   `pihole.toml` is overwritten. To free port 443, stop only Finances.
 - Every deploy deletes the container's `certs` directory on the Pi and uploads the local files again.
   It stops if they are missing, and never creates them.
+- **Use it outside this project:** copy `create_tls_certs.sh` anywhere, edit the variables at the top and run it.
+  Files are created next to the script. When `../group_vars/all/certs.yml` exists, its values are used instead.
 - The certificate files are git-ignored. `rpi_ca.key` is never uploaded; keep a private backup of
   `rpi_ca.key` and `rpi_ca.crt`.
 
@@ -226,7 +228,7 @@ parameter that only one role defines silently applies to every other role too.
 
 ```
 ansible/
-├── certs/create_ssl_certs.sh  # creates the shared SSL certificate
+├── certs/create_tls_certs.sh  # creates the shared SSL certificate
 ├── common/
 │   ├── compose_stack.yml      # shared deploy/upgrade flow
 │   └── ssl_certs.yml          # checks and uploads the shared SSL certificate

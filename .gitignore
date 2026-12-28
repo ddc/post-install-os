@@ -5,4 +5,4 @@
 /dietpi/ansible/roles/discordbot/files/.env.prod
 /docs/
 /dietpi/ansible/certs/*
-!/dietpi/ansible/certs/create_ssl_certs.sh
+!/dietpi/ansible/certs/create_tls_certs.sh
