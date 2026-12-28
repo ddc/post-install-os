@@ -30,13 +30,22 @@
     force: yes
   become_user: "{{ new_users[0].name }}"
 
-- name: Upload .env file ({{ env_type }})
+- name: Upload configuration files ({{ env_type }})
   ansible.builtin.copy:
-    src: ".env.{{ env_type }}"
-    dest: "{{ finances_install_dir }}/.env"
+    src: "{{ item.src }}"
+    dest: "{{ finances_install_dir }}/{{ item.dest }}"
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"
-    mode: '0600'
+    mode: "{{ item.mode }}"
+  loop:
+    - src: ".env.{{ env_type }}"
+      dest: .env
+      mode: '0600'
+    - src: seed.toml
+      dest: seed.toml
+      mode: '0644'
+  loop_control:
+    label: "{{ item.dest }}"
   become: yes
 
 - name: Wait for postgres container to be healthy

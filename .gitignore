@@ -1,8 +1,8 @@
 .idea/
-/dietpi/ansible/roles/finances/files/.env.prod
-/dietpi/ansible/roles/finances/files/certs/
-/dietpi/ansible/roles/discordbot/files/.env.dev
-/dietpi/ansible/roles/discordbot/files/.env.prod
 /docs/
 /dietpi/ansible/certs/*
-!/dietpi/ansible/certs/create_tls_certs.sh
+/dietpi/ansible/roles/finances/files/certs/
+/dietpi/ansible/roles/finances/files/seed.toml
+/dietpi/ansible/roles/finances/files/.env.prod
+/dietpi/ansible/roles/discordbot/files/.env.dev
+/dietpi/ansible/roles/discordbot/files/.env.prod
