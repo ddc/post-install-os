@@ -1,9 +1,9 @@
 ---
-- name: Check local SSL certificate files
-  import_tasks: ../../../common/ssl_certs.yml
+- name: Check local TLS certificate files
+  import_tasks: ../../../common/tls_certs.yml
   vars:
-    ssl_certs_check_only: true
-    ssl_certs_files: "{{ pihole_ssl_certs_files }}"
+    tls_certs_check_only: true
+    tls_certs_files: "{{ pihole_tls_certs_files }}"
 
 ##### LOCAL CONFIG PREP #####
 - name: Set webserver threads based on CPU cores (cores * 2)
@@ -72,12 +72,12 @@
   become: yes
   when: "'pihole' in containers_clean_on_deploy"
 
-- name: Upload {{ project_name }} SSL certificates
-  import_tasks: ../../../common/ssl_certs.yml
+- name: Upload {{ project_name }} TLS certificates
+  import_tasks: ../../../common/tls_certs.yml
   vars:
-    ssl_certs_directory: "{{ containers_remote_directory }}/{{ project_name }}/certs"
-    ssl_certs_owner: "{{ new_users[0].name }}"
-    ssl_certs_files: "{{ pihole_ssl_certs_files }}"
+    tls_certs_directory: "{{ containers_remote_directory }}/{{ project_name }}/certs"
+    tls_certs_owner: "{{ new_users[0].name }}"
+    tls_certs_files: "{{ pihole_tls_certs_files }}"
 
 - name: Deploy {{ project_name }}
   import_tasks: ../../../common/compose_stack.yml

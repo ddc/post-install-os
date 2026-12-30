@@ -1,8 +1,13 @@
 ---
-finances_repo_url: "git@github.com:ddc/finances.git"
-finances_install_dir: "{{ containers_remote_directory }}/finances"
+project_name: finances
+git_branch: main
 env_type: prod
-finances_ssl_certs_files:
+finances_repo_url: "git@github.com:ddc/{{ project_name }}.git"
+finances_install_dir: "{{ containers_remote_directory }}/{{ project_name }}"
+finances_backend_logs_location: "{{ finances_install_dir }}/backend/logs"
+finances_frontend_logs_location: "{{ finances_install_dir }}/frontend/logs"
+finances_tls_certs_dir: "{{ finances_install_dir }}/certs"
+finances_tls_certs_files:
   - src: "{{ certs_server_filename }}.crt"
     dest: finances_server.crt
     mode: '0644'

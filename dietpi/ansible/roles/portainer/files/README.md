@@ -4,7 +4,7 @@
 
 - **HTTPS**: `https://<raspberry-pi-ip>:9443` (`PORTAINER_HTTPS_PORT`)
 
-HTTPS uses the shared SSL certificate, uploaded by Ansible to `certs/`. Portainer has no setting for the minimum
+HTTPS uses the shared TLS certificate, uploaded by Ansible to `certs/`. Portainer has no setting for the minimum
 TLS version, so it accepts TLS 1.2 and 1.3.
 
 ## Notes

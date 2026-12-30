@@ -86,7 +86,7 @@ Add blocklists manually via the web interface:
 ## Access
 
 - **Web Interface**: `https://<raspberry-pi-ip>/` (or `https://pi.hole/admin`), TLS 1.3 only
-- **Certificate**: shared SSL certificate, uploaded by Ansible to `certs/`
+- **Certificate**: shared TLS certificate, uploaded by Ansible to `certs/`
 - **Password**: Set in `.env` file
 
 ## Router Configuration

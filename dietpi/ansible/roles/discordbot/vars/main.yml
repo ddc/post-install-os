@@ -2,6 +2,6 @@
 project_name: discordbot
 git_branch: master
 env_type: prod
-project_location: "{{ containers_remote_directory }}/{{ project_name }}"
-logs_location: "{{ project_location }}/logs"
-git_repo: "git@github.com:ddc/{{ project_name }}.git"
+discordbot_repo_url: "git@github.com:ddc/{{ project_name }}.git"
+discordbot_install_dir: "{{ containers_remote_directory }}/{{ project_name }}"
+discordbot_logs_location: "{{ discordbot_install_dir }}/logs"

@@ -4,13 +4,13 @@
 
 - name: Check if discordbot directory exists
   ansible.builtin.stat:
-    path: "{{ project_location }}"
+    path: "{{ discordbot_install_dir }}"
   register: discordbot_dir
 
 - name: Stop existing discordbot containers
   ansible.builtin.command: ./stop.sh
   args:
-    chdir: "{{ project_location }}/utilities"
+    chdir: "{{ discordbot_install_dir }}/utilities"
   become_user: "{{ new_users[0].name }}"
   when: discordbot_dir.stat.exists
   changed_when: true
@@ -18,13 +18,13 @@
 
 - name: Remove existing discordbot directory
   ansible.builtin.file:
-    path: "{{ project_location }}"
+    path: "{{ discordbot_install_dir }}"
     state: absent
   become: yes
 
 - name: Create discordbot project directory
   ansible.builtin.file:
-    path: "{{ project_location }}"
+    path: "{{ discordbot_install_dir }}"
     state: directory
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"
@@ -40,8 +40,8 @@
 
 - name: Clone discordbot repository
   ansible.builtin.git:
-    repo: "{{ git_repo }}"
-    dest: "{{ project_location }}"
+    repo: "{{ discordbot_repo_url }}"
+    dest: "{{ discordbot_install_dir }}"
     version: "{{ git_branch }}"
     single_branch: yes
     force: yes
@@ -49,7 +49,7 @@
 
 - name: Set ownership of cloned repository
   ansible.builtin.file:
-    path: "{{ project_location }}"
+    path: "{{ discordbot_install_dir }}"
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"
     recurse: yes
@@ -58,20 +58,20 @@
 - name: Upload .env file ({{ env_type }})
   ansible.builtin.copy:
     src: ".env.{{ env_type }}"
-    dest: "{{ project_location }}/.env"
+    dest: "{{ discordbot_install_dir }}/.env"
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"
     mode: '0600'
   become: yes
 
 - name: Make utilities scripts executable
-  ansible.builtin.shell: chmod 755 {{ project_location }}/utilities/*.sh
+  ansible.builtin.shell: chmod 755 {{ discordbot_install_dir }}/utilities/*.sh
   become: yes
   changed_when: true
 
 - name: Patch utilities/*.sh to derive PROJECT_DIR from script location (defensive; no-op once upstream is fixed)
   ansible.builtin.replace:
-    path: "{{ project_location }}/utilities/{{ item }}"
+    path: "{{ discordbot_install_dir }}/utilities/{{ item }}"
     regexp: '^PROJECT_DIR=.*$'
     replace: 'PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"'
   loop:
@@ -81,7 +81,7 @@
 
 - name: Enforce logs directory ownership for container user (uid 65534)
   ansible.builtin.file:
-    path: "{{ logs_location }}"
+    path: "{{ discordbot_logs_location }}"
     state: directory
     owner: "65534"
     group: "65534"
@@ -101,7 +101,7 @@
 - name: Build and start discordbot containers
   ansible.builtin.command: ./start.sh
   args:
-    chdir: "{{ project_location }}/utilities"
+    chdir: "{{ discordbot_install_dir }}/utilities"
   become_user: "{{ new_users[0].name }}"
   changed_when: true
 
@@ -135,4 +135,4 @@
       DiscordBot deployed!
       Containers:
       {{ discordbot_status.stdout }}
-      Logs: {{ logs_location }}
+      Logs: {{ discordbot_logs_location }}

@@ -1,10 +1,10 @@
 ---
 
-- name: Check local SSL certificate files
-  import_tasks: ../../../common/ssl_certs.yml
+- name: Check local TLS certificate files
+  import_tasks: ../../../common/tls_certs.yml
   vars:
-    ssl_certs_check_only: true
-    ssl_certs_files: "{{ finances_ssl_certs_files }}"
+    tls_certs_check_only: true
+    tls_certs_files: "{{ finances_tls_certs_files }}"
 
 - name: Check if finances directory exists
   ansible.builtin.stat:
@@ -26,7 +26,7 @@
   ansible.builtin.git:
     repo: "{{ finances_repo_url }}"
     dest: "{{ finances_install_dir }}"
-    version: main
+    version: "{{ git_branch }}"
     force: yes
   become_user: "{{ new_users[0].name }}"
 
@@ -80,16 +80,16 @@
   become: yes
   changed_when: true
 
-- name: Upload SSL certificates
-  import_tasks: ../../../common/ssl_certs.yml
+- name: Upload TLS certificates
+  import_tasks: ../../../common/tls_certs.yml
   vars:
-    ssl_certs_directory: "{{ finances_install_dir }}/certs"
-    ssl_certs_owner: "{{ new_users[0].name }}"
-    ssl_certs_files: "{{ finances_ssl_certs_files }}"
+    tls_certs_directory: "{{ finances_tls_certs_dir }}"
+    tls_certs_owner: "{{ new_users[0].name }}"
+    tls_certs_files: "{{ finances_tls_certs_files }}"
 
 - name: Create backend logs directory owned by container user nobody (UID 65534)
   ansible.builtin.file:
-    path: "{{ finances_install_dir }}/backend/logs"
+    path: "{{ finances_backend_logs_location }}"
     state: directory
     owner: "65534"
     group: "65534"
@@ -98,7 +98,7 @@
 
 - name: Fix frontend logs directory ownership for nginx (UID 101)
   ansible.builtin.file:
-    path: "{{ finances_install_dir }}/frontend/logs"
+    path: "{{ finances_frontend_logs_location }}"
     state: directory
     owner: "101"
     group: "101"

@@ -1,0 +1,6 @@
+---
+# https://github.com/ansible-collections
+# curl -sS -o /dev/null -w '%{http_code}\n' https://galaxy.ansible.com/api/
+collections:
+  - name: ansible.posix
+  - name: community.general

@@ -83,7 +83,7 @@ AppArmor is disabled for this container to allow full system monitoring.
 
 ### Network
 - Runs on isolated `netdata_network`
-- Web interface uses the shared SSL certificate from `certs/` and accepts TLS 1.3 only
+- Web interface uses the shared TLS certificate from `certs/` and accepts TLS 1.3 only
 - The `tls ciphers` value in `docker-compose.yml` is what blocks TLS 1.2, and it relies on the certificate using an RSA key
 
 ## Customization

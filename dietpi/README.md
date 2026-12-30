@@ -7,6 +7,7 @@ Automated configuration for DietPi (Raspberry Pi) using Ansible.
 - DietPi installed on Raspberry Pi
 - SSH access to the Pi
 - Ansible installed on your control machine
+- Ansible collections used by the playbook: `ansible-galaxy collection install -r requirements.yml`
 
 ## Quick Start
 
@@ -155,7 +156,7 @@ on subsequent runs it invokes the container's `update_<name>.sh` script
 
 ---
 
-## SSL Certificate
+## TLS Certificate
 
 One certificate covers every web container, so only one CA has to be imported in the browser.
 
@@ -228,12 +229,12 @@ parameter that only one role defines silently applies to every other role too.
 
 ```
 ansible/
-├── certs/create_tls_certs.sh  # creates the shared SSL certificate
+├── certs/create_tls_certs.sh  # creates the shared TLS certificate
 ├── common/
 │   ├── compose_stack.yml      # shared deploy/upgrade flow
-│   └── ssl_certs.yml          # checks and uploads the shared SSL certificate
+│   └── tls_certs.yml          # checks and uploads the shared TLS certificate
 ├── group_vars/all/            # global vars, split by topic
-│   ├── certs.yml              # SSL certificate settings
+│   ├── certs.yml              # TLS certificate settings
 │   ├── connection.yml         # dietpi_host (IP address), ssh_port
 │   ├── containers.yml         # containers_remote_directory, containers_clean_on_deploy
 │   ├── dns.yml                # dnsproxy_port
@@ -262,9 +263,9 @@ Roles that add hooks around the import:
 | Role | Hooks |
 |------|-------|
 | dnsproxy | before: check that `files/.env` and `dnsproxy_port` agree. After: verify loopback resolution |
-| homeassistant | before: SSL certificate. After: read `HA_PORT`, wait for the port to answer, set the HTTPS settings and local URL, cron |
-| pihole | before: `pihole.toml` and `.env` prep, clean-on-deploy, SSL certificate. After: health wait, sqlite3, blocklists, database prune, cron, live `pihole-FTL` config, own UFW rules including UDP 53 |
-| netdata, portainer | before: SSL certificate |
+| homeassistant | before: TLS certificate. After: read `HA_PORT`, wait for the port to answer, set the HTTPS settings and local URL, cron |
+| pihole | before: `pihole.toml` and `.env` prep, clean-on-deploy, TLS certificate. After: health wait, sqlite3, blocklists, database prune, cron, live `pihole-FTL` config, own UFW rules including UDP 53 |
+| netdata, portainer | before: TLS certificate |
 | kafka, mariadb, mongodb, postgres | none, parameters only |
 
 `discordbot` and `finances` stay self-contained: they are git-cloned projects deployed through

@@ -1,49 +1,49 @@
 ---
-- name: Look for local SSL certificate files
+- name: Look for local TLS certificate files
   ansible.builtin.stat:
     path: "{{ playbook_dir }}/certs/{{ item.src }}"
-  loop: "{{ ssl_certs_files }}"
+  loop: "{{ tls_certs_files }}"
   loop_control:
     label: "{{ item.src }}"
-  register: ssl_certs_local
+  register: tls_certs_local
   delegate_to: localhost
   become: no
 
-- name: Stop when a local SSL certificate file is missing
+- name: Stop when a local TLS certificate file is missing
   ansible.builtin.assert:
     that: item.stat.exists
     fail_msg: "certs/{{ item.item.src }} not found. Run certs/create_tls_certs.sh first."
     quiet: yes
-  loop: "{{ ssl_certs_local.results }}"
+  loop: "{{ tls_certs_local.results }}"
   loop_control:
     label: "{{ item.item.src }}"
 
-- name: Remove existing SSL certificate directory
+- name: Remove existing TLS certificate directory
   ansible.builtin.file:
-    path: "{{ ssl_certs_directory }}"
+    path: "{{ tls_certs_directory }}"
     state: absent
   become: yes
-  when: not (ssl_certs_check_only | default(false))
+  when: not (tls_certs_check_only | default(false))
 
-- name: Create SSL certificate directory
+- name: Create TLS certificate directory
   ansible.builtin.file:
-    path: "{{ ssl_certs_directory }}"
+    path: "{{ tls_certs_directory }}"
     state: directory
     owner: "{{ new_users[0].name }}"
     group: "{{ new_users[0].name }}"
     mode: '0755'
   become: yes
-  when: not (ssl_certs_check_only | default(false))
+  when: not (tls_certs_check_only | default(false))
 
-- name: Upload SSL certificate files
+- name: Upload TLS certificate files
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/certs/{{ item.src }}"
-    dest: "{{ ssl_certs_directory }}/{{ item.dest }}"
-    owner: "{{ ssl_certs_owner }}"
+    dest: "{{ tls_certs_directory }}/{{ item.dest }}"
+    owner: "{{ tls_certs_owner }}"
     mode: "{{ item.mode }}"
-  loop: "{{ ssl_certs_files }}"
+  loop: "{{ tls_certs_files }}"
   loop_control:
     label: "{{ item.dest }}"
   become: yes
   diff: no
-  when: not (ssl_certs_check_only | default(false))
+  when: not (tls_certs_check_only | default(false))

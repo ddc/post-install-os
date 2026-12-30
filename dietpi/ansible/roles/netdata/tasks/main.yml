@@ -1,10 +1,10 @@
 ---
-- name: Upload {{ project_name }} SSL certificates
-  import_tasks: ../../../common/ssl_certs.yml
+- name: Upload {{ project_name }} TLS certificates
+  import_tasks: ../../../common/tls_certs.yml
   vars:
-    ssl_certs_directory: "{{ containers_remote_directory }}/{{ project_name }}/certs"
-    ssl_certs_owner: "201"
-    ssl_certs_files:
+    tls_certs_directory: "{{ containers_remote_directory }}/{{ project_name }}/certs"
+    tls_certs_owner: "201"
+    tls_certs_files:
       - src: "{{ certs_server_filename }}.crt"
         dest: cert.pem
         mode: '0644'
